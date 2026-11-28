@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>منظومة مؤشرات أداء الجودة (KPIs) — شركة فاميلي تريد</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <!-- Firebase Realtime Database (Compat SDK) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+  <style>
+    :root {
+      --primary: #0f4c5c;
+      --primary-dark: #09323d;
+      --primary-light: #e6f2f5;
+      --accent: #d97706;
+      --success: #15803d;
+      --success-bg: #dcfce7;
+      --warning: #b45309;
+      --warning-bg: #fef3c7;
+      --danger: #b91c1c;
+      --danger-bg: #fee2e2;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --shadow: 0 4px 16px rgba(15, 76, 92, 0.08);
+      --radius: 12px;
+    }
+    * { box-sizing: border-box; font-family: 'Cairo', sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); line-height: 1.6; }
+    .topbar { background: linear-gradient(135deg, var(--primary-dark), var(--primary)); color: #fff; padding: 16px 24px; box-shadow: var(--shadow); position: sticky; top: 0; z-index: 100; }
+    .topbar-inner { max-width: 1400px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-badge { background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.25); padding: 8px 12px; border-radius: 10px; font-weight: 800; font-size: 13px; }
+    .brand h1 { margin: 0; font-size: 18px; font-weight: 800; }
+    .brand p { margin: 0; font-size: 12px; opacity: 0.88; }
+    .user-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .sync-pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+    .sync-pill.live { background: #dcfce7; color: #15803d; }
+    .sync-pill.local { background: #fef3c7; color: #92400e; }
+    .user-chip { background: rgba(255,255,255,0.15); padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 700; }
+    .btn { border: none; border-radius: 8px; padding: 8px 14px; font-size: 13px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-accent { background: var(--accent); color: #fff; }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-light { background: #fff; color: var(--text); border: 1px solid var(--border); }
+    .btn-ghost { background: rgba(255,255,255,0.15); color: #fff; border: 1px solid rgba(255,255,255,0.25); }
+    .btn-sm { padding: 5px 10px; font-size: 12px; }
+    .login-wrapper { max-width: 520px; margin: 40px auto; padding: 0 16px; }
+    .login-card { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 28px; border: 1px solid var(--border); }
+    .form-group { margin-bottom: 14px; }
+    .form-group label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 6px; }
+    .form-control, select, input[type="text"], input[type="password"], input[type="number"], textarea { width: 100%; padding: 9px 12px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 13px; background: #fff; color: var(--text); }
+    .container { max-width: 1400px; margin: 20px auto 50px; padding: 0 20px; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+    .tab-btn { background: var(--card); color: var(--text); border: 1px solid var(--border); padding: 10px 16px; border-radius: 10px; font-size: 13px; font-weight: 700; cursor: pointer; }
+    .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .filter-card { background: var(--card); border-radius: var(--radius); padding: 16px 20px; box-shadow: var(--shadow); border: 1px solid var(--border); margin-bottom: 20px; display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; align-items: end; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 20px; }
+    .stat-card { background: var(--card); border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow); border: 1px solid var(--border); border-right: 4px solid var(--primary); }
+    .stat-card.success { border-right-color: var(--success); }
+    .stat-card.accent { border-right-color: var(--accent); }
+    .stat-title { font-size: 12px; color: var(--muted); font-weight: 700; margin-bottom: 6px; }
+    .stat-value { font-size: 24px; font-weight: 800; color: var(--primary-dark); }
+    .stat-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    .table-card { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); border: 1px solid var(--border); overflow: hidden; }
+    .table-responsive { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th { background: #f8fafc; color: var(--primary-dark); font-weight: 800; text-align: right; padding: 12px 10px; border-bottom: 2px solid var(--border); white-space: nowrap; }
+    td { padding: 11px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; margin: 1px; }
+    .badge-freq { background: var(--primary-light); color: var(--primary-dark); }
+    .badge-owner { background: #eef2ff; color: #3730a3; }
+    .badge-ok { background: var(--success-bg); color: var(--success); }
+    .badge-warn { background: var(--warning-bg); color: var(--warning); }
+    .badge-bad { background: var(--danger-bg); color: var(--danger); }
+    .badge-neutral { background: #f1f5f9; color: #475569; }
+    .task-desc { font-size: 11.5px; color: var(--muted); margin-top: 4px; max-width: 340px; }
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); display: none; align-items: center; justify-content: center; z-index: 200; padding: 16px; }
+    .modal-backdrop.open { display: flex; }
+    .modal { background: var(--card); border-radius: var(--radius); max-width: 1020px; width: 100%; max-height: 92vh; overflow-y: auto; border: 1px solid var(--border); }
+    .modal-header { padding: 16px 20px; background: var(--primary); color: #fff; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 5; }
+    .modal-body { padding: 20px; }
+    .cal-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(125px, 1fr)); gap: 8px; margin-top: 12px; }
+    .day-box { border: 1px solid var(--border); border-radius: 8px; padding: 8px; background: #f8fafc; font-size: 12px; }
+    .day-num { font-weight: 800; color: var(--primary-dark); margin-bottom: 6px; }
+    .shift-row { display: flex; gap: 4px; margin-bottom: 4px; }
+    .shift-btn { flex: 1; border: 1px solid #cbd5e1; background: #fff; border-radius: 6px; padding: 3px 4px; font-size: 10.5px; font-weight: 700; cursor: pointer; }
+    .shift-btn.done { background: var(--success-bg); color: var(--success); border-color: #86efac; }
+    .shift-btn.missed { background: var(--danger-bg); color: var(--danger); border-color: #fca5a5; }
+    .emp-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+    .emp-card, .card-box { background: var(--card); border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow); border: 1px solid var(--border); }
+    .settings-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 18px; }
+    .toast { position: fixed; bottom: 20px; left: 20px; background: var(--primary-dark); color: #fff; padding: 10px 16px; border-radius: 10px; font-size: 13px; font-weight: 700; z-index: 300; display: none; }
+    .toast.show { display: block; }
+    .hidden { display: none !important; }
+    @media print { .topbar, .tabs, .filter-card, .no-print { display: none !important; } body { background: #fff; } }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-badge">FAMILY TRADE</div>
+        <div>
+          <h1>منظومة متابعة ومؤشرات أداء الجودة (KPIs)</h1>
+          <p>شركة فاميلي تريد — إدارة المصنع وإدارة الجودة والسلامة</p>
+        </div>
+      </div>
+      <div class="user-bar">
+        <span class="sync-pill local" id="syncStatusBadge">💾 حفظ محلي</span>
+        <span class="user-chip hidden" id="currentUserChip"></span>
+        <button class="btn btn-ghost btn-sm hidden" id="btnSwitchUser" onclick="logout()">تبديل الحساب</button>
+        <button class="btn btn-light btn-sm no-print" onclick="window.print()">🖨️ طباعة / PDF</button>
+      </div>
+    </div>
+  </header>
+
+  <section class="login-wrapper" id="loginScreen">
+    <div class="login-card">
+      <h2 style="margin:0 0 6px; color:var(--primary-dark);">تسجيل الدخول إلى المنظومة</h2>
+      <p style="color:var(--muted); font-size:13px; margin-bottom:20px;">ادخل كـ <strong>مدير جودة</strong> للمراقبة والتقييم والإعدادات، أو كـ <strong>مراقب جودة</strong> لتسجيل أعمالك اليومية حسب الشفت.</p>
+      <div class="form-group">
+        <label for="loginRoleSelect">اختر الحساب</label>
+        <select id="loginRoleSelect" class="form-control"></select>
+      </div>
+      <div class="form-group">
+        <label for="loginPinInput">رمز الدخول (PIN)</label>
+        <input type="password" id="loginPinInput" class="form-control" placeholder="أدخل رمز الدخول..." />
+      </div>
+      <button class="btn btn-primary" style="width:100%; justify-content:center;" onclick="handleLogin()">دخول</button>
+      <div style="margin-top:16px; padding-top:12px; border-top:1px solid var(--border); font-size:12px; color:var(--muted);">
+        رموز الدخول الافتراضية: مدير الجودة <code>0000</code> | مراقبو الجودة <code>1234</code>
+      </div>
+    </div>
+  </section>
+
+  <main class="container hidden" id="mainWorkspace">
+    <div class="tabs no-print">
+      <button class="tab-btn active" data-tab="tasksTab" onclick="switchTab('tasksTab', this)">📋 متابعة البنود والتقويم اليومي</button>
+      <button class="tab-btn hidden" id="tabEmployeesBtn" data-tab="employeesTab" onclick="switchTab('employeesTab', this)">👥 تقييم الأفراد الشهري</button>
+      <button class="tab-btn hidden" id="tabSettingsBtn" data-tab="settingsTab" onclick="switchTab('settingsTab', this)">⚙️ إعدادات الإدارة والفريق وFirebase</button>
+    </div>
+
+    <section class="filter-card no-print">
+      <div class="form-group" style="margin:0;">
+        <label for="monthSelect">الشهر / السنة</label>
+        <input type="month" id="monthSelect" class="form-control" onchange="renderAll()" />
+      </div>
+      <div class="form-group" style="margin:0;" id="ownerFilterGroup">
+        <label for="ownerFilter">المسؤول / المراقب</label>
+        <select id="ownerFilter" class="form-control" onchange="renderAll()"><option value="ALL">كل الأفراد</option></select>
+      </div>
+      <div class="form-group" style="margin:0;">
+        <label for="shiftFilter">الشفت</label>
+        <select id="shiftFilter" class="form-control" onchange="renderAll()">
+          <option value="ALL">الكل (نهاري + ليلي)</option>
+          <option value="day">☀️ شفت نهاري</option>
+          <option value="night">🌙 شفت ليلي</option>
+        </select>
+      </div>
+      <div class="form-group" style="margin:0;">
+        <label for="freqFilter">الدورية</label>
+        <select id="freqFilter" class="form-control" onchange="renderAll()">
+          <option value="ALL">كل الدوريات</option>
+          <option value="يومى">يومي</option>
+          <option value="أسبوعي">أسبوعي</option>
+          <option value="شهري">شهري</option>
+          <option value="كل استلام">كل استلام</option>
+          <option value="حسب الخطة">حسب الخطة / سنوي</option>
+        </select>
+      </div>
+    </section>
+
+    <section class="kpi-grid" id="summaryCards"></section>
+
+    <section id="tasksTab" class="tab-content">
+      <div class="table-card">
+        <div class="table-responsive">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>النشاط / البند</th>
+                <th>المسؤول</th>
+                <th>الدورية</th>
+                <th>مؤشر الأداء (KPI)</th>
+                <th>الهدف</th>
+                <th>الأيام (نهاري/ليلي)</th>
+                <th>إدخال كمي (بسط/مقام)</th>
+                <th>المحقق %</th>
+                <th>إجراء</th>
+              </tr>
+            </thead>
+            <tbody id="tasksTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="employeesTab" class="tab-content hidden">
+      <div class="emp-grid" id="employeesGrid"></div>
+    </section>
+
+    <section id="settingsTab" class="tab-content hidden">
+      <div class="settings-grid">
+        <div class="card-box">
+          <h3 style="margin-top:0; color:var(--primary-dark);">👥 إدارة أفراد الجودة ورموز الدخول</h3>
+          <div id="teamListEditor" style="margin-bottom:14px;"></div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <input type="text" id="newMemberName" placeholder="اسم الموظف الجديد" style="flex:1; min-width:150px;" />
+            <input type="text" id="newMemberPin" placeholder="الرمز PIN" style="width:95px;" value="1234" />
+            <button class="btn btn-success btn-sm" onclick="addTeamMember()">+ إضافة فرد</button>
+          </div>
+        </div>
+
+        <div class="card-box">
+          <h3 style="margin-top:0; color:var(--primary-dark);">💾 النسخ الاحتياطي وتعديل المستهدفات</h3>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;">
+            <button class="btn btn-primary btn-sm" onclick="exportBackupJSON()">⬇️ تصدير JSON</button>
+            <label class="btn btn-light btn-sm" style="cursor:pointer;">
+              ⬆️ استيراد JSON
+              <input type="file" accept=".json" style="display:none;" onchange="importBackupJSON(event)" />
+            </label>
+          </div>
+          <div id="targetsEditor" style="max-height:220px; overflow-y:auto;"></div>
+        </div>
+
+        <div class="card-box" style="grid-column: 1 / -1;">
+          <h3 style="margin-top:0; color:var(--primary-dark);">🔥 ربط Firebase Realtime Database للمزامنة اللحظية</h3>
+          <p style="font-size:12.5px; color:var(--muted);">الصق بيانات <code>firebaseConfig</code> الخاصة بمشروعك هنا ثم اضغط <strong>حفظ وتفعيل المزامنة اللحظية</strong> (أو ضعها مباشرة في <code>DEFAULT_FIREBASE_CONFIG</code> بالكود).</p>
+          <div class="form-group">
+            <textarea id="firebaseConfigInput" rows="6" dir="ltr" placeholder='{
+  "apiKey": "AIzaSy...",
+  "authDomain": "your-project.firebaseapp.com",
+  "databaseURL": "https://your-project-default-rtdb.firebaseio.com",
+  "projectId": "your-project",
+  "storageBucket": "your-project.appspot.com",
+  "messagingSenderId": "123456789",
+  "appId": "1:123456789:web:abcdef"
+}'></textarea>
+          </div>
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <button class="btn btn-accent" onclick="saveAndConnectFirebase()">⚡ حفظ وتفعيل المزامنة اللحظية</button>
+            <button class="btn btn-light" onclick="disableFirebaseSync()">إيقاف المزامنة السحابية</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="modal-backdrop" id="calendarModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="modalTaskTitle" style="margin:0; font-size:16px;">التقويم اليومي</h3>
+        <button class="btn btn-ghost btn-sm" onclick="closeCalendarModal()">✕ إغلاق</button>
+      </div>
+      <div class="modal-body" id="modalTaskBody"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // =========================================================================
+    // بيانات firebaseConfig الخاصة بمشروع شركة فاميلي تريد:
+    // =========================================================================
+    const DEFAULT_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyDNbvGSgzDEmCeMQMT09u0GY1udY0h8WeM",
+      authDomain: "family-trade-quality-kpi.firebaseapp.com",
+      databaseURL: "https://family-trade-quality-kpi-default-rtdb.europe-west1.firebasedatabase.app",
+      projectId: "family-trade-quality-kpi",
+      storageBucket: "family-trade-quality-kpi.firebasestorage.app",
+      messagingSenderId: "756569090095",
+      appId: "1:756569090095:web:b46b62062e69fe639a3eda",
+      measurementId: "G-R07KPR5WVH"
+    };
+
+    const STORAGE_KEY = "FAMILY_TRADE_KPI_STATE_V1";
+    const FB_CONFIG_KEY = "FAMILY_TRADE_KPI_FB_CONFIG_V1";
+
+    const INITIAL_TASKS = [
+      { id: 1, name: "مرور أقسام", owners: ["م - اسلام", "م محمد"], freq: "يومى", targetNum: 95, targetText: "≥95%", kpi: "نسبة تنفيذ جولات الجودة المخططة", calc: "المنفذ ÷ المخطط ×100", desc: "القيام بالمرور اليومى (ليلى/نهارى) حسب المخطط على أقسام المصنع المختلفة لمراقبة وملاحظة عمليات التصنيع والتأكد من مطابقتها للمتطلبات القياسية (IPC Follow up)." },
+      { id: 2, name: "تفتيش Hygine", owners: ["م - اسلام", "م محمد"], freq: "يومى", targetNum: 95, targetText: "≥95%", kpi: "نسبة مطابقة Hygiene", calc: "النقاط المطابقة ÷ إجمالي النقاط ×100", desc: "القيام بالمرور على بنود الممارسات الصحية الجيدة (ليلى/نهارى) وفقاً لمخطط المرور من خلال Check-list وتسجيل النتائج." },
+      { id: 3, name: "مرور نظافات", owners: ["م - اسلام", "م محمد"], freq: "يومى", targetNum: 95, targetText: "≥95%", kpi: "نسبة الالتزام بخطة النظافة", calc: "المهام المنفذة ÷ المخططة ×100", desc: "متابعة حالة النظافة والتطهير على نموذج متابعة النظافة بالمصنع ومحيطه والتنسيق مع مشرف النظافة." },
+      { id: 4, name: "مرور وحدات التبريد - التجميد", owners: ["م - اسلام", "م محمد"], freq: "يومى", targetNum: 98, targetText: "≥98%", kpi: "نسبة الالتزام بدرجات الحرارة", calc: "القراءات المطابقة ÷ إجمالي القراءات ×100", desc: "متابعة حالة وحدات التبريد والتجميد (التعريف، المحتويات، الصلاحية، النظافة، الثلج، التكثيف، ودرجة الحرارة)." },
+      { id: 5, name: "Work Order", owners: ["م محمد"], freq: "يومى", targetNum: 90, targetText: "≥90%", kpi: "نسبة إغلاق أوامر العمل في الموعد", calc: "WO المغلقة في الموعد ÷ المستحقة ×100", desc: "التقدم بفتح طلب إصلاح لقسم الصيانة عند ملاحظة أي بند صيانة في البنية التحتية أو المعدات أو الأدوات ومتابعته." },
+      { id: 6, name: "مرور مخزن الخامات بالمصنع", owners: ["م محمد"], freq: "أسبوعي", targetNum: 95, targetText: "≥95%", kpi: "نسبة مطابقة ظروف التخزين", calc: "نقاط المطابقة ÷ إجمالي نقاط الفحص ×100", desc: "جولة تفقدية على المخازن للتأكد من شروط التخزين والترتيب والنظافة والفصل والرص والصلاحية وكرت الصنف والتبريد." },
+      { id: 7, name: "استلام اللبن", owners: ["م - اسلام", "م محمد"], freq: "كل استلام", targetNum: 95, targetText: "≥95%*", kpi: "نسبة قبول شحنات اللبن", calc: "الشحنات المقبولة ÷ إجمالي الشحنات ×100", desc: "إجراء اختبارات الجودة الخاصة باللبن (الدسم، التجبن بالغليان، الفورمالين، النشا) وفق خطة سحب العينات." },
+      { id: 8, name: "استلام الفاكهة والخضروات", owners: ["م - اسلام", "م محمد"], freq: "كل استلام", targetNum: 95, targetText: "≥95%*", kpi: "نسبة قبول الموردات", calc: "المقبول ÷ إجمالي المستلم ×100", desc: "فحص واستلام الفواكه والخضروات وعزل المواد المرفوضة في مكان مخصص لحين إرجاعها للمورد." },
+      { id: 9, name: "استلام البيض", owners: ["م - اسلام", "م محمد"], freq: "كل استلام", targetNum: 95, targetText: "≥95%*", kpi: "نسبة مطابقة البيض عند الاستلام", calc: "الشحنات المطابقة ÷ الإجمالي ×100", desc: "فحص بالتات البيض وفق معايير القبول (الوزن، عدم الكسر، اللون، النظافة، الحرارة) وعزل المرفوض وخصمه." },
+      { id: 10, name: "أعمال مكافحة", owners: ["م - اسلام", "م محمد"], freq: "شهري", targetNum: 100, targetText: "1", kpi: "نسبة تنفيذ خطة المكافحة", calc: "المنفذ ÷ المخططة ×100", desc: "إصدار خطة المكافحة وتنفيذ المرور على أعمال الرش والمصائد (قوارض، زواحف، طيور) وتوافر المواد بالتنسيق مع شركة المكافحة." },
+      { id: 11, name: "المرتجعات", owners: ["م - اسلام", "م محمد"], freq: "شهري", targetNum: 95, targetText: "اتجاه تنازلي", kpi: "معدل المرتجعات", calc: "كمية المرتجع ÷ إجمالي المبيعات ×100", desc: "تسجيل الأصناف والكميات المرتجعة من الفروع وأسبابها والتنسيق مع الإنتاج وعمل تحليل نصف شهري." },
+      { id: 12, name: "متابعة الشكاوى", owners: ["م - اسلام", "م محمد"], freq: "شهري", targetNum: 95, targetText: "اتجاه تنازلي", kpi: "معدل الشكاوى", calc: "عدد الشكاوى ÷ عدد الوحدات المباعة ×1000/10,000", desc: "متابعة والتحقيق في الشكاوى والوصول للأسباب الجذرية وتقييم فعالية الإجراءات والتواصل مع العميل." },
+      { id: 13, name: "تحليل الشكاوى", owners: ["م احمد ربيع"], freq: "شهري", targetNum: 100, targetText: "1", kpi: "نسبة الشكاوى المحللة", calc: "الشكاوى المحللة ÷ إجمالي الشكاوى ×100", desc: "دراسة وتحليل الشكاوى وأسبابها (خدمة/إنتاج) ونطاق حلها وفعالية الإجراءات وتقديم تقرير دوري." },
+      { id: 14, name: "تحليل المواد الخام والمنتجات الحساسة", owners: ["م - اسلام"], freq: "شهري", targetNum: 95, targetText: "≥95%", kpi: "نسبة تنفيذ خطة التحليل", calc: "التحاليل المنفذة ÷ المخططة ×100", desc: "تحديد الخامات والمنتجات الحساسة وإدراجها في خطة تحليل دورية بمعمل معتمد واتخاذ الإجراءات اللازمة." },
+      { id: 15, name: "تحليل المياة", owners: ["م - اسلام"], freq: "حسب الخطة", targetNum: 100, targetText: "100% للمعايير الحرجة", kpi: "نسبة مطابقة نتائج المياه", calc: "النتائج المطابقة ÷ إجمالي النتائج ×100", desc: "متابعة صيانة فلاتر المياه وتغييرها وشهادات صلاحية المياه المستخدمة في التصنيع." },
+      { id: 16, name: "اختبار الشربات", owners: ["م محمد"], freq: "حسب الخطة", targetNum: 98, targetText: "≥98%", kpi: "نسبة مطابقة الشربات", calc: "العينات المطابقة ÷ إجمالي العينات ×100", desc: "قياس نسبة تسكير الشربات بجهاز الرفراكتوميتر وفق معايير القبول لكل صنف وتقديم تقرير للإنتاج." },
+      { id: 17, name: "تدريب وتوعية", owners: ["م ياسر", "د محمد"], freq: "شهري", targetNum: 95, targetText: "≥95%", kpi: "نسبة تنفيذ خطة التدريب", calc: "البرامج المنفذة ÷ المخططة ×100", desc: "تخطيط وتنفيذ برامج توعية للعاملين عن الجودة وسلامة الغذاء وتوثيق الحضور ونتائج التقييم." },
+      { id: 18, name: "مرور المخازن (مصنع - فرورع)", owners: ["م - اسلام", "م احمد ربيع"], freq: "أسبوعي", targetNum: 95, targetText: "≥95%", kpi: "نسبة مطابقة المخازن", calc: "نقاط المطابقة ÷ إجمالي النقاط ×100", desc: "مرور دوري على مخازن الخامات الرطبة أو المبردة أو التعبئة والتغليف للتأكد من شروط التخزين الجيد." },
+      { id: 19, name: "مرور الفروع", owners: ["م احمد ربيع"], freq: "شهري", targetNum: 92.5, targetText: "≥90–95%", kpi: "نسبة مطابقة الفروع", calc: "الفروع المطابقة ÷ الفروع المفحوصة ×100", desc: "تفتيش الفروع على الممارسات الصحية (Hygiene)، المعدات، النظافة، العرض والصلاحية، والمكافحة ومتابعة CARs." },
+      { id: 20, name: "الاجراءات التصحيحية (CARs)", owners: ["م - اسلام"], freq: "شهري", targetNum: 90, targetText: "≥90%", kpi: "نسبة إغلاق الإجراءات التصحيحية في الموعد", calc: "CARs المغلقة في الموعد ÷ المستحقة ×100", desc: "تسجيل كافة الملاحظات وتحليل المشاكل المتكررة أو ذات الخطورة وإصدار ومتابعة طلبات الفعل التصحيحي." },
+      { id: 21, name: "فحص السيارات", owners: ["م محمد"], freq: "أسبوعي", targetNum: 95, targetText: "≥95%", kpi: "نسبة مطابقة سيارات النقل", calc: "السيارات المطابقة ÷ المفحوصة ×100", desc: "متابعة سيارات نقل المنتجات من حيث النظافة الداخلية والخارجية، غلق الأبواب، التبريد، وطريقة الرص." },
+      { id: 22, name: "استلامات مواد تعبئة وتغليف", owners: ["م محمد"], freq: "كل استلام", targetNum: 95, targetText: "≥95%", kpi: "نسبة قبول استلامات التعبئة", calc: "الاستلامات المقبولة ÷ الإجمالي ×100", desc: "فحص واستلام خامات التعبئة والتغليف والتأكد من مطابقتها للمواصفات المعتمدة." },
+      { id: 23, name: "معايرة الاجهزة", owners: ["م - اسلام"], freq: "حسب الخطة", targetNum: 100, targetText: "1", kpi: "نسبة الأجهزة المعايرة في موعدها", calc: "الأجهزة المعايرة في الموعد ÷ المستحقة ×100", desc: "متابعة خطة معايرة أجهزة القياس والفحص في مواعيدها والتأكد من صلاحيتها للاستخدام." },
+      { id: 24, name: "اجتماع الجودة الاسبوعى", owners: ["م - اسلام", "م محمد", "م احمد ربيع", "م ياسر", "د محمد"], freq: "أسبوعي", targetNum: 95, targetText: "≥95%", kpi: "نسبة تنفيذ الاجتماعات", calc: "الاجتماعات المنفذة ÷ المخططة ×100", desc: "اجتماع أسبوعي لمناقشة المواضيع المفتوحة والمعلقة والخطط المستقبلية ومراجعة إنجاز الأعمال وتوافر الموارد." }
+    ];
+
+    let state = {
+      manager: { name: "مدير الجودة", pin: "0000" },
+      members: [
+        { name: "م - اسلام", pin: "1234" },
+        { name: "م محمد", pin: "1234" },
+        { name: "م احمد ربيع", pin: "1234" },
+        { name: "م ياسر", pin: "1234" },
+        { name: "د محمد", pin: "1234" }
+      ],
+      tasks: JSON.parse(JSON.stringify(INITIAL_TASKS)),
+      records: {}
+    };
+
+    let currentSession = null;
+    let activeCalendarTaskId = null;
+    let fbDb = null;
+    let isRemoteUpdate = false;
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 2600);
+    }
+
+    function saveLocal() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function loadLocal() {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        try { state = { ...state, ...JSON.parse(raw) }; } catch (e) {}
+      }
+    }
+
+    function getFirebaseConfig() {
+      const saved = localStorage.getItem(FB_CONFIG_KEY);
+      if (saved) {
+        try {
+          const obj = JSON.parse(saved);
+          if (obj && obj.databaseURL && obj.apiKey) return obj;
+        } catch (e) {}
+      }
+      if (DEFAULT_FIREBASE_CONFIG && DEFAULT_FIREBASE_CONFIG.databaseURL && DEFAULT_FIREBASE_CONFIG.apiKey) {
+        return DEFAULT_FIREBASE_CONFIG;
+      }
+      return null;
+    }
+
+    function updateSyncBadge(mode, text) {
+      const badge = document.getElementById("syncStatusBadge");
+      badge.className = "sync-pill " + mode;
+      badge.textContent = text;
+    }
+
+    function initFirebaseSync() {
+      const cfg = getFirebaseConfig();
+      if (!cfg || typeof firebase === "undefined") {
+        updateSyncBadge("local", "💾 حفظ محلي");
+        return;
+      }
+      try {
+        if (!firebase.apps.length) firebase.initializeApp(cfg);
+        fbDb = firebase.database().ref("family_trade_quality_kpi");
+        updateSyncBadge("live", "🔥 مزامنة لحظية نشطة");
+        fbDb.on("value", (snapshot) => {
+          const remoteVal = snapshot.val();
+          if (remoteVal) {
+            isRemoteUpdate = true;
+            state.manager = remoteVal.manager || state.manager;
+            state.members = remoteVal.members || state.members;
+            state.tasks = remoteVal.tasks || state.tasks;
+            state.records = remoteVal.records || state.records;
+            saveLocal();
+            if (currentSession) renderAll();
+            isRemoteUpdate = false;
+          }
+        }, () => updateSyncBadge("local", "⚠️ خطأ اتصال (محلي)"));
+      } catch (e) {
+        updateSyncBadge("local", "⚠️ تحقق من Config");
+      }
+    }
+
+    function pushToCloud() {
+      saveLocal();
+      if (fbDb && !isRemoteUpdate) {
+        fbDb.set({
+          manager: state.manager,
+          members: state.members,
+          tasks: state.tasks,
+          records: state.records,
+          updatedAt: new Date().toISOString()
+        }).catch(err => console.error(err));
+      }
+    }
+
+    function saveAndConnectFirebase() {
+      let raw = document.getElementById("firebaseConfigInput").value.trim();
+      if (!raw) return alert("يرجى لصق بيانات firebaseConfig أولاً.");
+      raw = raw.replace(/const\s+firebaseConfig\s*=\s*/i, "").replace(/;\s*$/, "");
+      raw = raw.replace(/([{,]\s*)([a-zA-Z0-9_]+)\s*:/g, '$1"$2":').replace(/'/g, '"');
+      try {
+        const parsed = JSON.parse(raw);
+        if (!parsed.apiKey || !parsed.databaseURL) return alert("تأكد من وجود apiKey و databaseURL.");
+        localStorage.setItem(FB_CONFIG_KEY, JSON.stringify(parsed));
+        initFirebaseSync();
+        pushToCloud();
+        showToast("تم تفعيل المزامنة اللحظية مع Firebase!");
+      } catch (e) {
+        alert("تعذر قراءة صيغة Config.");
+      }
+    }
+
+    function disableFirebaseSync() {
+      localStorage.removeItem(FB_CONFIG_KEY);
+      fbDb = null;
+      updateSyncBadge("local", "💾 حفظ محلي فقط");
+      showToast("تم إيقاف المزامنة السحابية.");
+    }
+
+    function populateLoginSelect() {
+      const sel = document.getElementById("loginRoleSelect");
+      sel.innerHTML = `<option value='${JSON.stringify({ role: "manager", name: state.manager.name })}'>👔 ${state.manager.name} (إشراف كامل وتقييم)</option>`;
+      state.members.forEach(m => {
+        sel.innerHTML += `<option value='${JSON.stringify({ role: "member", name: m.name })}'>👷 مراقب جودة: ${m.name}</option>`;
+      });
+    }
+
+    function handleLogin() {
+      const selected = JSON.parse(document.getElementById("loginRoleSelect").value);
+      const pin = document.getElementById("loginPinInput").value.trim();
+      if (selected.role === "manager") {
+        if (pin !== String(state.manager.pin)) return alert("رمز الدخول غير صحيح!");
+        currentSession = { role: "manager", name: state.manager.name };
+      } else {
+        const mem = state.members.find(x => x.name === selected.name);
+        if (!mem || pin !== String(mem.pin)) return alert("رمز الدخول غير صحيح!");
+        currentSession = { role: "member", name: mem.name };
+      }
+      document.getElementById("loginPinInput").value = "";
+      document.getElementById("loginScreen").classList.add("hidden");
+      document.getElementById("mainWorkspace").classList.remove("hidden");
+      const chip = document.getElementById("currentUserChip");
+      chip.textContent = currentSession.role === "manager" ? `👔 ${currentSession.name}` : `👷 ${currentSession.name}`;
+      chip.classList.remove("hidden");
+      document.getElementById("btnSwitchUser").classList.remove("hidden");
+      const isMgr = currentSession.role === "manager";
+      document.getElementById("tabEmployeesBtn").classList.toggle("hidden", !isMgr);
+      document.getElementById("tabSettingsBtn").classList.toggle("hidden", !isMgr);
+      document.getElementById("ownerFilterGroup").classList.toggle("hidden", !isMgr);
+      if (!document.getElementById("monthSelect").value) {
+        const now = new Date();
+        document.getElementById("monthSelect").value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+      }
+      renderAll();
+    }
+
+    function logout() {
+      currentSession = null;
+      document.getElementById("mainWorkspace").classList.add("hidden");
+      document.getElementById("loginScreen").classList.remove("hidden");
+      document.getElementById("currentUserChip").classList.add("hidden");
+      document.getElementById("btnSwitchUser").classList.add("hidden");
+      populateLoginSelect();
+    }
+
+    function switchTab(tabId, btn) {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      document.querySelectorAll(".tab-content").forEach(c => c.classList.add("hidden"));
+      document.getElementById(tabId).classList.remove("hidden");
+      if (tabId === "employeesTab") renderEmployees();
+      if (tabId === "settingsTab") renderSettings();
+    }
+
+    function getDaysInMonth(ym) {
+      const [y, m] = ym.split("-").map(Number);
+      return new Date(y, m, 0).getDate();
+    }
+
+    function getTaskRecord(ym, taskId) {
+      if (!state.records[ym]) state.records[ym] = {};
+      if (!state.records[ym][taskId]) state.records[ym][taskId] = { days: {}, num: "", den: "", notes: "" };
+      return state.records[ym][taskId];
+    }
+
+    function computeTaskAchievement(task, rec, daysCount, shiftFilter) {
+      const numVal = parseFloat(rec.num);
+      const denVal = parseFloat(rec.den);
+      if (!isNaN(numVal) && !isNaN(denVal) && denVal > 0) {
+        return Math.min(100, (numVal / denVal) * 100);
+      }
+      let done = 0, total = 0;
+      const daysObj = rec.days || {};
+      for (let d = 1; d <= daysCount; d++) {
+        const dd = daysObj[String(d)] || {};
+        if (shiftFilter === "day") {
+          total += 1;
+          if (dd.day === "done") done += 1;
+        } else if (shiftFilter === "night") {
+          total += 1;
+          if (dd.night === "done") done += 1;
+        } else {
+          if (dd.day === "done" || dd.day === "missed") { total += 1; if (dd.day === "done") done += 1; }
+          if (dd.night === "done" || dd.night === "missed") { total += 1; if (dd.night === "done") done += 1; }
+        }
+      }
+      return total === 0 ? null : (done / total) * 100;
+    }
+
+    function openCalendarModal(taskId) {
+      activeCalendarTaskId = taskId;
+      const ym = document.getElementById("monthSelect").value;
+      const daysCount = getDaysInMonth(ym);
+      const task = state.tasks.find(t => t.id === taskId);
+      const rec = getTaskRecord(ym, taskId);
+      document.getElementById("modalTaskTitle").textContent = `📅 تقويم (${daysCount} يوم) — ${task.name} (${ym})`;
+      let html = `
+        <div style="background:#f8fafc; padding:10px; border-radius:8px; margin-bottom:12px; font-size:12.5px;">
+          <strong>KPI:</strong> ${task.kpi} | <strong>الحساب:</strong> ${task.calc} | <strong>الهدف:</strong> ${task.targetText}
+        </div>
+        <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:12px;">
+          <div style="flex:1; min-width:130px;"><label style="font-size:12px; font-weight:700;">البسط</label><input type="number" id="modalNum" class="form-control" value="${rec.num ?? ""}" /></div>
+          <div style="flex:1; min-width:130px;"><label style="font-size:12px; font-weight:700;">المقام</label><input type="number" id="modalDen" class="form-control" value="${rec.den ?? ""}" /></div>
+          <div style="flex:2; min-width:180px;"><label style="font-size:12px; font-weight:700;">ملاحظات</label><input type="text" id="modalNotes" class="form-control" value="${rec.notes ?? ""}" /></div>
+        </div>
+        <div class="cal-grid">
+      `;
+      for (let d = 1; d <= daysCount; d++) {
+        const dObj = (rec.days && rec.days[String(d)]) || { day: "", night: "" };
+        const dc = dObj.day === "done" ? "done" : (dObj.day === "missed" ? "missed" : "");
+        const nc = dObj.night === "done" ? "done" : (dObj.night === "missed" ? "missed" : "");
+        html += `
+          <div class="day-box">
+            <div class="day-num">يوم ${d}</div>
+            <div class="shift-row"><button type="button" class="shift-btn ${dc}" id="btn-d-${d}" onclick="cycleShift(${d}, 'day')">${dObj.day === "done" ? "☀️ ✓" : (dObj.day === "missed" ? "☀️ ✕" : "☀️ نهاري")}</button></div>
+            <div class="shift-row"><button type="button" class="shift-btn ${nc}" id="btn-n-${d}" onclick="cycleShift(${d}, 'night')">${dObj.night === "done" ? "🌙 ✓" : (dObj.night === "missed" ? "🌙 ✕" : "🌙 ليلي")}</button></div>
+          </div>
+        `;
+      }
+      html += `</div><div style="margin-top:16px; display:flex; justify-content:flex-end; gap:8px;">
+        <button class="btn btn-light" onclick="closeCalendarModal()">إلغاء</button>
+        <button class="btn btn-success" onclick="saveCalendarModal()">💾 حفظ ومزامنة</button>
+      </div>`;
+      document.getElementById("modalTaskBody").innerHTML = html;
+      document.getElementById("calendarModal").classList.add("open");
+    }
+
+    function cycleShift(dayNum, shiftType) {
+      const ym = document.getElementById("monthSelect").value;
+      const rec = getTaskRecord(ym, activeCalendarTaskId);
+      if (!rec.days[String(dayNum)]) rec.days[String(dayNum)] = { day: "", night: "" };
+      const cur = rec.days[String(dayNum)][shiftType] || "";
+      const next = cur === "" ? "done" : (cur === "done" ? "missed" : "");
+      rec.days[String(dayNum)][shiftType] = next;
+      const btn = document.getElementById(shiftType === "day" ? `btn-d-${dayNum}` : `btn-n-${dayNum}`);
+      btn.className = "shift-btn " + (next === "done" ? "done" : (next === "missed" ? "missed" : ""));
+      const icon = shiftType === "day" ? "☀️" : "🌙";
+      btn.textContent = next === "done" ? `${icon} ✓` : (next === "missed" ? `${icon} ✕` : (shiftType === "day" ? "☀️ نهاري" : "🌙 ليلي"));
+    }
+
+    function saveCalendarModal() {
+      const ym = document.getElementById("monthSelect").value;
+      const rec = getTaskRecord(ym, activeCalendarTaskId);
+      rec.num = document.getElementById("modalNum").value.trim();
+      rec.den = document.getElementById("modalDen").value.trim();
+      rec.notes = document.getElementById("modalNotes").value.trim();
+      pushToCloud();
+      closeCalendarModal();
+      renderAll();
+      showToast("تم الحفظ والمزامنة!");
+    }
+
+    function closeCalendarModal() {
+      document.getElementById("calendarModal").classList.remove("open");
+      activeCalendarTaskId = null;
+    }
+
+    function quickQtyChange(taskId, field, val) {
+      const ym = document.getElementById("monthSelect").value;
+      const rec = getTaskRecord(ym, taskId);
+      rec[field] = val;
+      pushToCloud();
+      renderAll();
+    }
+
+    function populateOwnerFilter() {
+      const sel = document.getElementById("ownerFilter");
+      const cur = sel.value;
+      sel.innerHTML = `<option value="ALL">كل الأفراد</option>`;
+      state.members.forEach(m => { sel.innerHTML += `<option value="${m.name}">${m.name}</option>`; });
+      if ([...sel.options].some(o => o.value === cur)) sel.value = cur;
+    }
+
+    function getFilteredTasks() {
+      const ownerF = currentSession.role === "member" ? currentSession.name : document.getElementById("ownerFilter").value;
+      const freqF = document.getElementById("freqFilter").value;
+      return state.tasks.filter(t => {
+        const mOwner = ownerF === "ALL" || (t.owners && t.owners.includes(ownerF));
+        let mFreq = true;
+        if (freqF !== "ALL") {
+          mFreq = freqF === "حسب الخطة" ? (t.freq.includes("خطة") || t.freq.includes("سنو")) : (t.freq.includes(freqF) || (freqF === "يومى" && t.freq.includes("يومي")));
+        }
+        return mOwner && mFreq;
+      });
+    }
+
+    function renderAll() {
+      populateOwnerFilter();
+      const ym = document.getElementById("monthSelect").value;
+      const daysCount = getDaysInMonth(ym);
+      const shiftFilter = document.getElementById("shiftFilter").value;
+      const filtered = getFilteredTasks();
+      const tbody = document.getElementById("tasksTableBody");
+      tbody.innerHTML = "";
+      let achList = [], metCount = 0;
+
+      filtered.forEach((task, idx) => {
+        const rec = getTaskRecord(ym, task.id);
+        const ach = computeTaskAchievement(task, rec, daysCount, shiftFilter);
+        let dayDone = 0, nightDone = 0;
+        Object.values(rec.days || {}).forEach(d => { if (d.day === "done") dayDone++; if (d.night === "done") nightDone++; });
+
+        let statusBadge = `<span class="badge badge-neutral">لم يُسجل</span>`;
+        if (ach !== null) {
+          achList.push(ach);
+          const pct = ach.toFixed(1);
+          if (ach >= task.targetNum) { metCount++; statusBadge = `<span class="badge badge-ok">${pct}% ✓</span>`; }
+          else if (ach >= task.targetNum * 0.85) statusBadge = `<span class="badge badge-warn">${pct}%</span>`;
+          else statusBadge = `<span class="badge badge-bad">${pct}%</span>`;
+        }
+
+        const ownersHtml = (task.owners && task.owners.length) ? task.owners.map(o => `<span class="badge badge-owner">${o}</span>`).join(" ") : `<span class="badge badge-neutral">عام</span>`;
+        tbody.innerHTML += `
+          <tr>
+            <td>${idx + 1}</td>
+            <td><strong>${task.name}</strong><div class="task-desc">${task.desc || ""}</div></td>
+            <td>${ownersHtml}</td>
+            <td><span class="badge badge-freq">${task.freq}</span></td>
+            <td><div><strong>${task.kpi}</strong></div><div style="font-size:11px; color:var(--muted);">${task.calc}</div></td>
+            <td><strong>${task.targetText}</strong></td>
+            <td style="white-space:nowrap; font-size:12px;">☀️ <strong>${dayDone}</strong> | 🌙 <strong>${nightDone}</strong></td>
+            <td style="white-space:nowrap;">
+              <input type="number" style="width:60px; padding:4px;" value="${rec.num ?? ""}" placeholder="بسط" onchange="quickQtyChange(${task.id}, 'num', this.value)" /> /
+              <input type="number" style="width:60px; padding:4px;" value="${rec.den ?? ""}" placeholder="مقام" onchange="quickQtyChange(${task.id}, 'den', this.value)" />
+            </td>
+            <td>${statusBadge}</td>
+            <td class="no-print"><button class="btn btn-primary btn-sm" onclick="openCalendarModal(${task.id})">📅 تقويم 30 يوم</button></td>
+          </tr>
+        `;
+      });
+
+      const avgAch = achList.length ? (achList.reduce((a, b) => a + b, 0) / achList.length).toFixed(1) : "0.0";
+      document.getElementById("summaryCards").innerHTML = `
+        <div class="stat-card"><div class="stat-title">إجمالي البنود المعروضة</div><div class="stat-value">${filtered.length}</div><div class="stat-sub">الشهر: ${ym}</div></div>
+        <div class="stat-card success"><div class="stat-title">متوسط نسبة الإنجاز</div><div class="stat-value">${avgAch}%</div><div class="stat-sub">للبنود المسجلة (${achList.length})</div></div>
+        <div class="stat-card accent"><div class="stat-title">البنود المحققة للهدف</div><div class="stat-value">${metCount} / ${achList.length || filtered.length}</div><div class="stat-sub">مطابقة لمستهدفات الجودة</div></div>
+      `;
+      if (!document.getElementById("employeesTab").classList.contains("hidden")) renderEmployees();
+    }
+
+    function renderEmployees() {
+      const ym = document.getElementById("monthSelect").value;
+      const daysCount = getDaysInMonth(ym);
+      const shiftFilter = document.getElementById("shiftFilter").value;
+      const grid = document.getElementById("employeesGrid");
+      grid.innerHTML = "";
+      state.members.forEach(mem => {
+        const assigned = state.tasks.filter(t => t.owners && t.owners.includes(mem.name));
+        const scores = [];
+        const rows = assigned.map(t => {
+          const ach = computeTaskAchievement(t, getTaskRecord(ym, t.id), daysCount, shiftFilter);
+          if (ach !== null) scores.push(ach);
+          return `<div style="display:flex; justify-content:space-between; font-size:12px; padding:3px 0; border-bottom:1px dashed #e2e8f0;"><span>${t.name}</span><strong>${ach !== null ? ach.toFixed(1) + "%" : "—"}</strong></div>`;
+        }).join("");
+        const avg = scores.length ? (scores.reduce((a, b) => a + b, 0) / scores.length) : 0;
+        const grade = !scores.length ? "بانتظار التسجيل" : (avg >= 95 ? "ممتاز ⭐" : (avg >= 85 ? "جيد جداً 👍" : (avg >= 75 ? "جيد" : "يحتاج متابعة ⚠️")));
+        grid.innerHTML += `
+          <div class="emp-card">
+            <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); padding-bottom:10px; margin-bottom:10px;">
+              <div><h3 style="margin:0; color:var(--primary-dark);">${mem.name}</h3><span style="font-size:12px; color:var(--muted);">البنود: ${assigned.length} | التقدير: <strong>${grade}</strong></span></div>
+              <div style="font-size:22px; font-weight:800; color:var(--primary);">${scores.length ? avg.toFixed(1) + "%" : "—"}</div>
+            </div>
+            <div style="height:8px; background:#e2e8f0; border-radius:999px; overflow:hidden; margin-bottom:10px;"><div style="height:100%; width:${scores.length ? Math.min(100, avg) : 0}%; background:var(--primary);"></div></div>
+            ${rows}
+          </div>
+        `;
+      });
+    }
+
+    function renderSettings() {
+      const teamDiv = document.getElementById("teamListEditor");
+      teamDiv.innerHTML = `
+        <div style="margin-bottom:10px; padding:8px; background:#f8fafc; border-radius:8px; display:flex; gap:8px; align-items:center;">
+          <span style="font-size:12px; font-weight:700; min-width:105px;">👔 مدير الجودة:</span>
+          <input type="text" value="${state.manager.name}" onchange="state.manager.name=this.value.trim(); pushToCloud(); populateLoginSelect();" style="flex:1;" />
+          <input type="text" value="${state.manager.pin}" onchange="state.manager.pin=this.value.trim(); pushToCloud();" style="width:80px;" />
+        </div>
+      `;
+      state.members.forEach((m, idx) => {
+        teamDiv.innerHTML += `
+          <div style="margin-bottom:8px; display:flex; gap:8px; align-items:center;">
+            <input type="text" value="${m.name}" onchange="renameMember(${idx}, this.value)" style="flex:1;" />
+            <input type="text" value="${m.pin}" onchange="state.members[${idx}].pin=this.value.trim(); pushToCloud();" style="width:80px;" />
+            <button class="btn btn-danger btn-sm" onclick="removeMember(${idx})">✕</button>
+          </div>
+        `;
+      });
+      document.getElementById("targetsEditor").innerHTML = state.tasks.map((t, idx) => `
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:5px 0; border-bottom:1px solid #f1f5f9; font-size:12px;">
+          <span style="flex:1;">${t.name}</span>
+          <input type="number" step="0.5" style="width:72px; padding:4px;" value="${t.targetNum}" onchange="state.tasks[${idx}].targetNum=parseFloat(this.value)||95; state.tasks[${idx}].targetText='≥'+state.tasks[${idx}].targetNum+'%'; pushToCloud(); renderAll();" />
+          <span>%</span>
+        </div>
+      `).join("");
+      const savedCfg = localStorage.getItem(FB_CONFIG_KEY);
+      if (savedCfg) {
+        try { document.getElementById("firebaseConfigInput").value = JSON.stringify(JSON.parse(savedCfg), null, 2); } catch (e) {}
+      }
+    }
+
+    function renameMember(idx, newName) {
+      const oldName = state.members[idx].name;
+      newName = newName.trim();
+      if (!newName || oldName === newName) return;
+      state.members[idx].name = newName;
+      state.tasks.forEach(t => { if (Array.isArray(t.owners)) t.owners = t.owners.map(o => o === oldName ? newName : o); });
+      pushToCloud();
+      populateLoginSelect();
+      renderAll();
+    }
+
+    function addTeamMember() {
+      const name = document.getElementById("newMemberName").value.trim();
+      const pin = document.getElementById("newMemberPin").value.trim() || "1234";
+      if (!name) return alert("أدخل اسم الموظف أولاً.");
+      state.members.push({ name, pin });
+      document.getElementById("newMemberName").value = "";
+      pushToCloud();
+      populateLoginSelect();
+      renderSettings();
+      showToast(`تمت إضافة ${name}`);
+    }
+
+    function removeMember(idx) {
+      if (!confirm("هل تريد حذف هذا الفرد؟")) return;
+      state.members.splice(idx, 1);
+      pushToCloud();
+      populateLoginSelect();
+      renderSettings();
+    }
+
+    function exportBackupJSON() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `FamilyTrade_KPI_Backup_${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function importBackupJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          state = { ...state, ...JSON.parse(e.target.result) };
+          pushToCloud();
+          populateLoginSelect();
+          renderAll();
+          showToast("تم استيراد النسخة الاحتياطية!");
+        } catch (err) { alert("ملف JSON غير صالح."); }
+      };
+      reader.readAsText(file);
+    }
+
+    loadLocal();
+    populateLoginSelect();
+    initFirebaseSync();
+  </script>
+</body>
+</html>
