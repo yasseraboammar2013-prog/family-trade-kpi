@@ -3,796 +3,2462 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>منظومة مؤشرات أداء الجودة (KPIs) — شركة فاميلي تريد</title>
+  <title>فاميلي تريد | منظومة متابعة مؤشرات أداء الجودة (KPIs)</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Google Fonts: Cairo & Tajawal -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <!-- Firebase Realtime Database (Compat SDK) -->
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-  <style>
-    :root {
-      --primary: #0f4c5c;
-      --primary-dark: #09323d;
-      --primary-light: #e6f2f5;
-      --accent: #d97706;
-      --success: #15803d;
-      --success-bg: #dcfce7;
-      --warning: #b45309;
-      --warning-bg: #fef3c7;
-      --danger: #b91c1c;
-      --danger-bg: #fee2e2;
-      --bg: #f1f5f9;
-      --card: #ffffff;
-      --text: #1e293b;
-      --muted: #64748b;
-      --border: #e2e8f0;
-      --shadow: 0 4px 16px rgba(15, 76, 92, 0.08);
-      --radius: 12px;
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Cairo', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#f0fdf4',
+              100: '#dcfce7',
+              500: '#16a34a',
+              600: '#15803d',
+              700: '#166534',
+              800: '#14532d',
+              900: '#052e16',
+            }
+          }
+        }
+      }
     }
-    * { box-sizing: border-box; font-family: 'Cairo', sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); line-height: 1.6; }
-    .topbar { background: linear-gradient(135deg, var(--primary-dark), var(--primary)); color: #fff; padding: 16px 24px; box-shadow: var(--shadow); position: sticky; top: 0; z-index: 100; }
-    .topbar-inner { max-width: 1400px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; }
-    .brand { display: flex; align-items: center; gap: 12px; }
-    .brand-badge { background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.25); padding: 8px 12px; border-radius: 10px; font-weight: 800; font-size: 13px; }
-    .brand h1 { margin: 0; font-size: 18px; font-weight: 800; }
-    .brand p { margin: 0; font-size: 12px; opacity: 0.88; }
-    .user-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-    .sync-pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 999px; font-size: 12px; font-weight: 700; }
-    .sync-pill.live { background: #dcfce7; color: #15803d; }
-    .sync-pill.local { background: #fef3c7; color: #92400e; }
-    .user-chip { background: rgba(255,255,255,0.15); padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 700; }
-    .btn { border: none; border-radius: 8px; padding: 8px 14px; font-size: 13px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
-    .btn-primary { background: var(--primary); color: #fff; }
-    .btn-accent { background: var(--accent); color: #fff; }
-    .btn-success { background: var(--success); color: #fff; }
-    .btn-danger { background: var(--danger); color: #fff; }
-    .btn-light { background: #fff; color: var(--text); border: 1px solid var(--border); }
-    .btn-ghost { background: rgba(255,255,255,0.15); color: #fff; border: 1px solid rgba(255,255,255,0.25); }
-    .btn-sm { padding: 5px 10px; font-size: 12px; }
-    .login-wrapper { max-width: 520px; margin: 40px auto; padding: 0 16px; }
-    .login-card { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 28px; border: 1px solid var(--border); }
-    .form-group { margin-bottom: 14px; }
-    .form-group label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 6px; }
-    .form-control, select, input[type="text"], input[type="password"], input[type="number"], textarea { width: 100%; padding: 9px 12px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 13px; background: #fff; color: var(--text); }
-    .container { max-width: 1400px; margin: 20px auto 50px; padding: 0 20px; }
-    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
-    .tab-btn { background: var(--card); color: var(--text); border: 1px solid var(--border); padding: 10px 16px; border-radius: 10px; font-size: 13px; font-weight: 700; cursor: pointer; }
-    .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
-    .filter-card { background: var(--card); border-radius: var(--radius); padding: 16px 20px; box-shadow: var(--shadow); border: 1px solid var(--border); margin-bottom: 20px; display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; align-items: end; }
-    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 20px; }
-    .stat-card { background: var(--card); border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow); border: 1px solid var(--border); border-right: 4px solid var(--primary); }
-    .stat-card.success { border-right-color: var(--success); }
-    .stat-card.accent { border-right-color: var(--accent); }
-    .stat-title { font-size: 12px; color: var(--muted); font-weight: 700; margin-bottom: 6px; }
-    .stat-value { font-size: 24px; font-weight: 800; color: var(--primary-dark); }
-    .stat-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
-    .table-card { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); border: 1px solid var(--border); overflow: hidden; }
-    .table-responsive { overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    th { background: #f8fafc; color: var(--primary-dark); font-weight: 800; text-align: right; padding: 12px 10px; border-bottom: 2px solid var(--border); white-space: nowrap; }
-    td { padding: 11px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
-    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; margin: 1px; }
-    .badge-freq { background: var(--primary-light); color: var(--primary-dark); }
-    .badge-owner { background: #eef2ff; color: #3730a3; }
-    .badge-ok { background: var(--success-bg); color: var(--success); }
-    .badge-warn { background: var(--warning-bg); color: var(--warning); }
-    .badge-bad { background: var(--danger-bg); color: var(--danger); }
-    .badge-neutral { background: #f1f5f9; color: #475569; }
-    .task-desc { font-size: 11.5px; color: var(--muted); margin-top: 4px; max-width: 340px; }
-    .modal-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); display: none; align-items: center; justify-content: center; z-index: 200; padding: 16px; }
-    .modal-backdrop.open { display: flex; }
-    .modal { background: var(--card); border-radius: var(--radius); max-width: 1020px; width: 100%; max-height: 92vh; overflow-y: auto; border: 1px solid var(--border); }
-    .modal-header { padding: 16px 20px; background: var(--primary); color: #fff; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 5; }
-    .modal-body { padding: 20px; }
-    .cal-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(125px, 1fr)); gap: 8px; margin-top: 12px; }
-    .day-box { border: 1px solid var(--border); border-radius: 8px; padding: 8px; background: #f8fafc; font-size: 12px; }
-    .day-num { font-weight: 800; color: var(--primary-dark); margin-bottom: 6px; }
-    .shift-row { display: flex; gap: 4px; margin-bottom: 4px; }
-    .shift-btn { flex: 1; border: 1px solid #cbd5e1; background: #fff; border-radius: 6px; padding: 3px 4px; font-size: 10.5px; font-weight: 700; cursor: pointer; }
-    .shift-btn.done { background: var(--success-bg); color: var(--success); border-color: #86efac; }
-    .shift-btn.missed { background: var(--danger-bg); color: var(--danger); border-color: #fca5a5; }
-    .emp-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
-    .emp-card, .card-box { background: var(--card); border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow); border: 1px solid var(--border); }
-    .settings-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 18px; }
-    .toast { position: fixed; bottom: 20px; left: 20px; background: var(--primary-dark); color: #fff; padding: 10px 16px; border-radius: 10px; font-size: 13px; font-weight: 700; z-index: 300; display: none; }
-    .toast.show { display: block; }
-    .hidden { display: none !important; }
-    @media print { .topbar, .tabs, .filter-card, .no-print { display: none !important; } body { background: #fff; } }
+  </script>
+
+  <style>
+    body {
+      font-family: 'Cairo', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+
+    /* تخصيص شريط التمرير */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+
+    /* تنسيقات الطباعة الرسمية */
+    @media print {
+      body {
+        background: white !important;
+        font-size: 11pt;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .print-only {
+        display: block !important;
+      }
+      .print-card {
+        box-shadow: none !important;
+        border: 1px solid #cbd5e1 !important;
+        break-inside: avoid;
+      }
+      .calendar-grid {
+        gap: 2px !important;
+      }
+    }
   </style>
 </head>
-<body>
-  <header class="topbar">
-    <div class="topbar-inner">
-      <div class="brand">
-        <div class="brand-badge">FAMILY TRADE</div>
+<body class="min-h-screen flex flex-col">
+
+  <!-- ==================== شاشة تسجيل الدخول ==================== -->
+  <div id="login-screen" class="fixed inset-0 z-50 bg-gradient-to-br from-slate-900 via-emerald-950 to-slate-900 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full p-6 sm:p-8 border border-slate-100 my-auto">
+      <div class="text-center mb-6">
+        <div class="w-16 h-16 bg-emerald-600 text-white rounded-2xl flex items-center justify-center mx-auto mb-3 shadow-lg shadow-emerald-600/30">
+          <i data-lucide="shield-check" class="w-9 h-9"></i>
+        </div>
+        <span class="inline-block px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold mb-2">
+          شركة فاميلي تريد — إدارة المصنع
+        </span>
+        <h1 class="text-2xl font-extrabold text-slate-800">إدارة الجودة والسلامة</h1>
+        <p class="text-sm text-slate-500 mt-1">منظومة متابعة مؤشرات الأداء (KPIs) والتقييم الشهري</p>
+      </div>
+
+      <!-- حالة الاتصال والحفظ -->
+      <div id="login-sync-badge" class="mb-5 p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-xs">
+        <div class="flex items-center gap-2">
+          <span id="sync-dot" class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+          <span id="sync-status-text" class="font-semibold text-slate-700">جاري فحص الاتصال...</span>
+        </div>
+        <button type="button" onclick="openCloudConfigModal()" class="text-emerald-700 hover:underline font-bold">
+          إعدادات السحابة
+        </button>
+      </div>
+
+      <form id="login-form" class="space-y-4">
         <div>
-          <h1>منظومة متابعة ومؤشرات أداء الجودة (KPIs)</h1>
-          <p>شركة فاميلي تريد — إدارة المصنع وإدارة الجودة والسلامة</p>
+          <label class="block text-sm font-bold text-slate-700 mb-1.5">اختر الحساب / الاسم الوظيفي</label>
+          <select id="login-user-select" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-800 focus:border-emerald-600 focus:bg-white focus:outline-none transition">
+            <!-- يتم ملؤها ديناميكياً -->
+          </select>
         </div>
-      </div>
-      <div class="user-bar">
-        <span class="sync-pill local" id="syncStatusBadge">💾 حفظ محلي</span>
-        <span class="user-chip hidden" id="currentUserChip"></span>
-        <button class="btn btn-ghost btn-sm hidden" id="btnSwitchUser" onclick="logout()">تبديل الحساب</button>
-        <button class="btn btn-light btn-sm no-print" onclick="window.print()">🖨️ طباعة / PDF</button>
-      </div>
-    </div>
-  </header>
 
-  <section class="login-wrapper" id="loginScreen">
-    <div class="login-card">
-      <h2 style="margin:0 0 6px; color:var(--primary-dark);">تسجيل الدخول إلى المنظومة</h2>
-      <p style="color:var(--muted); font-size:13px; margin-bottom:20px;">ادخل كـ <strong>مدير جودة</strong> للمراقبة والتقييم والإعدادات، أو كـ <strong>مراقب جودة</strong> لتسجيل أعمالك اليومية حسب الشفت.</p>
-      <div class="form-group">
-        <label for="loginRoleSelect">اختر الحساب</label>
-        <select id="loginRoleSelect" class="form-control"></select>
-      </div>
-      <div class="form-group">
-        <label for="loginPinInput">رمز الدخول (PIN)</label>
-        <input type="password" id="loginPinInput" class="form-control" placeholder="أدخل رمز الدخول..." />
-      </div>
-      <button class="btn btn-primary" style="width:100%; justify-content:center;" onclick="handleLogin()">دخول</button>
-      <div style="margin-top:16px; padding-top:12px; border-top:1px solid var(--border); font-size:12px; color:var(--muted);">
-        رموز الدخول الافتراضية: مدير الجودة <code>0000</code> | مراقبو الجودة <code>1234</code>
-      </div>
-    </div>
-  </section>
-
-  <main class="container hidden" id="mainWorkspace">
-    <div class="tabs no-print">
-      <button class="tab-btn active" data-tab="tasksTab" onclick="switchTab('tasksTab', this)">📋 متابعة البنود والتقويم اليومي</button>
-      <button class="tab-btn hidden" id="tabEmployeesBtn" data-tab="employeesTab" onclick="switchTab('employeesTab', this)">👥 تقييم الأفراد الشهري</button>
-      <button class="tab-btn hidden" id="tabSettingsBtn" data-tab="settingsTab" onclick="switchTab('settingsTab', this)">⚙️ إعدادات الإدارة والفريق وFirebase</button>
-    </div>
-
-    <section class="filter-card no-print">
-      <div class="form-group" style="margin:0;">
-        <label for="monthSelect">الشهر / السنة</label>
-        <input type="month" id="monthSelect" class="form-control" onchange="renderAll()" />
-      </div>
-      <div class="form-group" style="margin:0;" id="ownerFilterGroup">
-        <label for="ownerFilter">المسؤول / المراقب</label>
-        <select id="ownerFilter" class="form-control" onchange="renderAll()"><option value="ALL">كل الأفراد</option></select>
-      </div>
-      <div class="form-group" style="margin:0;">
-        <label for="shiftFilter">الشفت</label>
-        <select id="shiftFilter" class="form-control" onchange="renderAll()">
-          <option value="ALL">الكل (نهاري + ليلي)</option>
-          <option value="day">☀️ شفت نهاري</option>
-          <option value="night">🌙 شفت ليلي</option>
-        </select>
-      </div>
-      <div class="form-group" style="margin:0;">
-        <label for="freqFilter">الدورية</label>
-        <select id="freqFilter" class="form-control" onchange="renderAll()">
-          <option value="ALL">كل الدوريات</option>
-          <option value="يومى">يومي</option>
-          <option value="أسبوعي">أسبوعي</option>
-          <option value="شهري">شهري</option>
-          <option value="كل استلام">كل استلام</option>
-          <option value="حسب الخطة">حسب الخطة / سنوي</option>
-        </select>
-      </div>
-    </section>
-
-    <section class="kpi-grid" id="summaryCards"></section>
-
-    <section id="tasksTab" class="tab-content">
-      <div class="table-card">
-        <div class="table-responsive">
-          <table>
-            <thead>
-              <tr>
-                <th>#</th>
-                <th>النشاط / البند</th>
-                <th>المسؤول</th>
-                <th>الدورية</th>
-                <th>مؤشر الأداء (KPI)</th>
-                <th>الهدف</th>
-                <th>الأيام (نهاري/ليلي)</th>
-                <th>إدخال كمي (بسط/مقام)</th>
-                <th>المحقق %</th>
-                <th>إجراء</th>
-              </tr>
-            </thead>
-            <tbody id="tasksTableBody"></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <section id="employeesTab" class="tab-content hidden">
-      <div class="emp-grid" id="employeesGrid"></div>
-    </section>
-
-    <section id="settingsTab" class="tab-content hidden">
-      <div class="settings-grid">
-        <div class="card-box">
-          <h3 style="margin-top:0; color:var(--primary-dark);">👥 إدارة أفراد الجودة ورموز الدخول</h3>
-          <div id="teamListEditor" style="margin-bottom:14px;"></div>
-          <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <input type="text" id="newMemberName" placeholder="اسم الموظف الجديد" style="flex:1; min-width:150px;" />
-            <input type="text" id="newMemberPin" placeholder="الرمز PIN" style="width:95px;" value="1234" />
-            <button class="btn btn-success btn-sm" onclick="addTeamMember()">+ إضافة فرد</button>
+        <div>
+          <label class="block text-sm font-bold text-slate-700 mb-1.5">رمز الدخول (PIN)</label>
+          <div class="relative">
+            <input type="password" id="login-pin" placeholder="أدخل رمز الدخول (الافتراضي: 1234 أو 0000 للمدير)" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-800 focus:border-emerald-600 focus:bg-white focus:outline-none transition" required />
+            <button type="button" onclick="togglePinVisibility()" class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
+              <i data-lucide="eye" class="w-4 h-4"></i>
+            </button>
           </div>
+          <p class="text-[11px] text-slate-400 mt-1.5">
+            * الرمز الافتراضي لمدير الجودة: <strong class="text-slate-600">0000</strong> | الرمز الافتراضي لأفراد الجودة: <strong class="text-slate-600">1234</strong>
+          </p>
         </div>
 
-        <div class="card-box">
-          <h3 style="margin-top:0; color:var(--primary-dark);">💾 النسخ الاحتياطي وتعديل المستهدفات</h3>
-          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;">
-            <button class="btn btn-primary btn-sm" onclick="exportBackupJSON()">⬇️ تصدير JSON</button>
-            <label class="btn btn-light btn-sm" style="cursor:pointer;">
-              ⬆️ استيراد JSON
-              <input type="file" accept=".json" style="display:none;" onchange="importBackupJSON(event)" />
-            </label>
-          </div>
-          <div id="targetsEditor" style="max-height:220px; overflow-y:auto;"></div>
-        </div>
+        <div id="login-error" class="hidden p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-bold text-center"></div>
 
-        <div class="card-box" style="grid-column: 1 / -1;">
-          <h3 style="margin-top:0; color:var(--primary-dark);">🔥 ربط Firebase Realtime Database للمزامنة اللحظية</h3>
-          <p style="font-size:12.5px; color:var(--muted);">الصق بيانات <code>firebaseConfig</code> الخاصة بمشروعك هنا ثم اضغط <strong>حفظ وتفعيل المزامنة اللحظية</strong> (أو ضعها مباشرة في <code>DEFAULT_FIREBASE_CONFIG</code> بالكود).</p>
-          <div class="form-group">
-            <textarea id="firebaseConfigInput" rows="6" dir="ltr" placeholder='{
-  "apiKey": "AIzaSy...",
-  "authDomain": "your-project.firebaseapp.com",
-  "databaseURL": "https://your-project-default-rtdb.firebaseio.com",
-  "projectId": "your-project",
-  "storageBucket": "your-project.appspot.com",
-  "messagingSenderId": "123456789",
-  "appId": "1:123456789:web:abcdef"
-}'></textarea>
-          </div>
-          <div style="display:flex; gap:10px; flex-wrap:wrap;">
-            <button class="btn btn-accent" onclick="saveAndConnectFirebase()">⚡ حفظ وتفعيل المزامنة اللحظية</button>
-            <button class="btn btn-light" onclick="disableFirebaseSync()">إيقاف المزامنة السحابية</button>
-          </div>
-        </div>
+        <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3.5 rounded-xl shadow-lg shadow-emerald-600/20 transition flex items-center justify-center gap-2">
+          <i data-lucide="log-in" class="w-5 h-5"></i>
+          <span>دخول إلى المنظومة</span>
+        </button>
+      </form>
+
+      <div class="mt-6 pt-4 border-t border-slate-100 text-center text-xs text-slate-400">
+        جميع البيانات محفوظة تلقائياً وتعمل بكفاءة على الهاتف والكمبيوتر
       </div>
-    </section>
-  </main>
-
-  <div class="modal-backdrop" id="calendarModal">
-    <div class="modal">
-      <div class="modal-header">
-        <h3 id="modalTaskTitle" style="margin:0; font-size:16px;">التقويم اليومي</h3>
-        <button class="btn btn-ghost btn-sm" onclick="closeCalendarModal()">✕ إغلاق</button>
-      </div>
-      <div class="modal-body" id="modalTaskBody"></div>
     </div>
   </div>
 
-  <div class="toast" id="toast"></div>
+  <!-- ==================== التطبيق الرئيسي ==================== -->
+  <div id="app-container" class="hidden flex-1 flex flex-col">
 
-  <script>
-    // =========================================================================
-    // بيانات firebaseConfig الخاصة بمشروع شركة فاميلي تريد:
-    // =========================================================================
-    const DEFAULT_FIREBASE_CONFIG = {
-      apiKey: "AIzaSyDNbvGSgzDEmCeMQMT09u0GY1udY0h8WeM",
-      authDomain: "family-trade-quality-kpi.firebaseapp.com",
-      databaseURL: "https://family-trade-quality-kpi-default-rtdb.europe-west1.firebasedatabase.app",
-      projectId: "family-trade-quality-kpi",
-      storageBucket: "family-trade-quality-kpi.firebasestorage.app",
-      messagingSenderId: "756569090095",
-      appId: "1:756569090095:web:b46b62062e69fe639a3eda",
-      measurementId: "G-R07KPR5WVH"
-    };
+    <!-- ترويسة الطباعة الرسمية (تظهر عند الطباعة فقط) -->
+    <div class="hidden print-only border-b-2 border-slate-800 pb-4 mb-6">
+      <div class="flex justify-between items-center">
+        <div>
+          <h1 class="text-xl font-extrabold text-slate-900">شركة فاميلي تريد — إدارة المصنع</h1>
+          <h2 class="text-base font-bold text-emerald-800">تقرير متابعة مؤشرات أداء الجودة (KPIs) وتقييم الفريق</h2>
+        </div>
+        <div class="text-left text-xs text-slate-600">
+          <p id="print-period-label" class="font-bold text-sm text-slate-900"></p>
+          <p id="print-date-label"></p>
+        </div>
+      </div>
+    </div>
 
-    const STORAGE_KEY = "FAMILY_TRADE_KPI_STATE_V1";
-    const FB_CONFIG_KEY = "FAMILY_TRADE_KPI_FB_CONFIG_V1";
+    <!-- الشريط العلوي (Navbar) -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm no-print">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
+        <!-- الشعار والعنوان -->
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-sm">
+            <i data-lucide="award" class="w-6 h-6"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h1 class="text-base sm:text-lg font-extrabold text-slate-800">فاميلي تريد — إدارة الجودة والسلامة</h1>
+              <span id="header-sync-pill" class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                <span id="header-sync-text">محفوظ محلياً</span>
+              </span>
+            </div>
+            <p class="text-xs text-slate-500">نظام المتابعة الدورية ومؤشرات الأداء الشهري (KPIs)</p>
+          </div>
+        </div>
 
-    const INITIAL_TASKS = [
-      { id: 1, name: "مرور أقسام", owners: ["م - اسلام", "م محمد"], freq: "يومى", targetNum: 95, targetText: "≥95%", kpi: "نسبة تنفيذ جولات الجودة المخططة", calc: "المنفذ ÷ المخطط ×100", desc: "القيام بالمرور اليومى (ليلى/نهارى) حسب المخطط على أقسام المصنع المختلفة لمراقبة وملاحظة عمليات التصنيع والتأكد من مطابقتها للمتطلبات القياسية (IPC Follow up)." },
-      { id: 2, name: "تفتيش Hygine", owners: ["م - اسلام", "م محمد"], freq: "يومى", targetNum: 95, targetText: "≥95%", kpi: "نسبة مطابقة Hygiene", calc: "النقاط المطابقة ÷ إجمالي النقاط ×100", desc: "القيام بالمرور على بنود الممارسات الصحية الجيدة (ليلى/نهارى) وفقاً لمخطط المرور من خلال Check-list وتسجيل النتائج." },
-      { id: 3, name: "مرور نظافات", owners: ["م - اسلام", "م محمد"], freq: "يومى", targetNum: 95, targetText: "≥95%", kpi: "نسبة الالتزام بخطة النظافة", calc: "المهام المنفذة ÷ المخططة ×100", desc: "متابعة حالة النظافة والتطهير على نموذج متابعة النظافة بالمصنع ومحيطه والتنسيق مع مشرف النظافة." },
-      { id: 4, name: "مرور وحدات التبريد - التجميد", owners: ["م - اسلام", "م محمد"], freq: "يومى", targetNum: 98, targetText: "≥98%", kpi: "نسبة الالتزام بدرجات الحرارة", calc: "القراءات المطابقة ÷ إجمالي القراءات ×100", desc: "متابعة حالة وحدات التبريد والتجميد (التعريف، المحتويات، الصلاحية، النظافة، الثلج، التكثيف، ودرجة الحرارة)." },
-      { id: 5, name: "Work Order", owners: ["م محمد"], freq: "يومى", targetNum: 90, targetText: "≥90%", kpi: "نسبة إغلاق أوامر العمل في الموعد", calc: "WO المغلقة في الموعد ÷ المستحقة ×100", desc: "التقدم بفتح طلب إصلاح لقسم الصيانة عند ملاحظة أي بند صيانة في البنية التحتية أو المعدات أو الأدوات ومتابعته." },
-      { id: 6, name: "مرور مخزن الخامات بالمصنع", owners: ["م محمد"], freq: "أسبوعي", targetNum: 95, targetText: "≥95%", kpi: "نسبة مطابقة ظروف التخزين", calc: "نقاط المطابقة ÷ إجمالي نقاط الفحص ×100", desc: "جولة تفقدية على المخازن للتأكد من شروط التخزين والترتيب والنظافة والفصل والرص والصلاحية وكرت الصنف والتبريد." },
-      { id: 7, name: "استلام اللبن", owners: ["م - اسلام", "م محمد"], freq: "كل استلام", targetNum: 95, targetText: "≥95%*", kpi: "نسبة قبول شحنات اللبن", calc: "الشحنات المقبولة ÷ إجمالي الشحنات ×100", desc: "إجراء اختبارات الجودة الخاصة باللبن (الدسم، التجبن بالغليان، الفورمالين، النشا) وفق خطة سحب العينات." },
-      { id: 8, name: "استلام الفاكهة والخضروات", owners: ["م - اسلام", "م محمد"], freq: "كل استلام", targetNum: 95, targetText: "≥95%*", kpi: "نسبة قبول الموردات", calc: "المقبول ÷ إجمالي المستلم ×100", desc: "فحص واستلام الفواكه والخضروات وعزل المواد المرفوضة في مكان مخصص لحين إرجاعها للمورد." },
-      { id: 9, name: "استلام البيض", owners: ["م - اسلام", "م محمد"], freq: "كل استلام", targetNum: 95, targetText: "≥95%*", kpi: "نسبة مطابقة البيض عند الاستلام", calc: "الشحنات المطابقة ÷ الإجمالي ×100", desc: "فحص بالتات البيض وفق معايير القبول (الوزن، عدم الكسر، اللون، النظافة، الحرارة) وعزل المرفوض وخصمه." },
-      { id: 10, name: "أعمال مكافحة", owners: ["م - اسلام", "م محمد"], freq: "شهري", targetNum: 100, targetText: "1", kpi: "نسبة تنفيذ خطة المكافحة", calc: "المنفذ ÷ المخططة ×100", desc: "إصدار خطة المكافحة وتنفيذ المرور على أعمال الرش والمصائد (قوارض، زواحف، طيور) وتوافر المواد بالتنسيق مع شركة المكافحة." },
-      { id: 11, name: "المرتجعات", owners: ["م - اسلام", "م محمد"], freq: "شهري", targetNum: 95, targetText: "اتجاه تنازلي", kpi: "معدل المرتجعات", calc: "كمية المرتجع ÷ إجمالي المبيعات ×100", desc: "تسجيل الأصناف والكميات المرتجعة من الفروع وأسبابها والتنسيق مع الإنتاج وعمل تحليل نصف شهري." },
-      { id: 12, name: "متابعة الشكاوى", owners: ["م - اسلام", "م محمد"], freq: "شهري", targetNum: 95, targetText: "اتجاه تنازلي", kpi: "معدل الشكاوى", calc: "عدد الشكاوى ÷ عدد الوحدات المباعة ×1000/10,000", desc: "متابعة والتحقيق في الشكاوى والوصول للأسباب الجذرية وتقييم فعالية الإجراءات والتواصل مع العميل." },
-      { id: 13, name: "تحليل الشكاوى", owners: ["م احمد ربيع"], freq: "شهري", targetNum: 100, targetText: "1", kpi: "نسبة الشكاوى المحللة", calc: "الشكاوى المحللة ÷ إجمالي الشكاوى ×100", desc: "دراسة وتحليل الشكاوى وأسبابها (خدمة/إنتاج) ونطاق حلها وفعالية الإجراءات وتقديم تقرير دوري." },
-      { id: 14, name: "تحليل المواد الخام والمنتجات الحساسة", owners: ["م - اسلام"], freq: "شهري", targetNum: 95, targetText: "≥95%", kpi: "نسبة تنفيذ خطة التحليل", calc: "التحاليل المنفذة ÷ المخططة ×100", desc: "تحديد الخامات والمنتجات الحساسة وإدراجها في خطة تحليل دورية بمعمل معتمد واتخاذ الإجراءات اللازمة." },
-      { id: 15, name: "تحليل المياة", owners: ["م - اسلام"], freq: "حسب الخطة", targetNum: 100, targetText: "100% للمعايير الحرجة", kpi: "نسبة مطابقة نتائج المياه", calc: "النتائج المطابقة ÷ إجمالي النتائج ×100", desc: "متابعة صيانة فلاتر المياه وتغييرها وشهادات صلاحية المياه المستخدمة في التصنيع." },
-      { id: 16, name: "اختبار الشربات", owners: ["م محمد"], freq: "حسب الخطة", targetNum: 98, targetText: "≥98%", kpi: "نسبة مطابقة الشربات", calc: "العينات المطابقة ÷ إجمالي العينات ×100", desc: "قياس نسبة تسكير الشربات بجهاز الرفراكتوميتر وفق معايير القبول لكل صنف وتقديم تقرير للإنتاج." },
-      { id: 17, name: "تدريب وتوعية", owners: ["م ياسر", "د محمد"], freq: "شهري", targetNum: 95, targetText: "≥95%", kpi: "نسبة تنفيذ خطة التدريب", calc: "البرامج المنفذة ÷ المخططة ×100", desc: "تخطيط وتنفيذ برامج توعية للعاملين عن الجودة وسلامة الغذاء وتوثيق الحضور ونتائج التقييم." },
-      { id: 18, name: "مرور المخازن (مصنع - فرورع)", owners: ["م - اسلام", "م احمد ربيع"], freq: "أسبوعي", targetNum: 95, targetText: "≥95%", kpi: "نسبة مطابقة المخازن", calc: "نقاط المطابقة ÷ إجمالي النقاط ×100", desc: "مرور دوري على مخازن الخامات الرطبة أو المبردة أو التعبئة والتغليف للتأكد من شروط التخزين الجيد." },
-      { id: 19, name: "مرور الفروع", owners: ["م احمد ربيع"], freq: "شهري", targetNum: 92.5, targetText: "≥90–95%", kpi: "نسبة مطابقة الفروع", calc: "الفروع المطابقة ÷ الفروع المفحوصة ×100", desc: "تفتيش الفروع على الممارسات الصحية (Hygiene)، المعدات، النظافة، العرض والصلاحية، والمكافحة ومتابعة CARs." },
-      { id: 20, name: "الاجراءات التصحيحية (CARs)", owners: ["م - اسلام"], freq: "شهري", targetNum: 90, targetText: "≥90%", kpi: "نسبة إغلاق الإجراءات التصحيحية في الموعد", calc: "CARs المغلقة في الموعد ÷ المستحقة ×100", desc: "تسجيل كافة الملاحظات وتحليل المشاكل المتكررة أو ذات الخطورة وإصدار ومتابعة طلبات الفعل التصحيحي." },
-      { id: 21, name: "فحص السيارات", owners: ["م محمد"], freq: "أسبوعي", targetNum: 95, targetText: "≥95%", kpi: "نسبة مطابقة سيارات النقل", calc: "السيارات المطابقة ÷ المفحوصة ×100", desc: "متابعة سيارات نقل المنتجات من حيث النظافة الداخلية والخارجية، غلق الأبواب، التبريد، وطريقة الرص." },
-      { id: 22, name: "استلامات مواد تعبئة وتغليف", owners: ["م محمد"], freq: "كل استلام", targetNum: 95, targetText: "≥95%", kpi: "نسبة قبول استلامات التعبئة", calc: "الاستلامات المقبولة ÷ الإجمالي ×100", desc: "فحص واستلام خامات التعبئة والتغليف والتأكد من مطابقتها للمواصفات المعتمدة." },
-      { id: 23, name: "معايرة الاجهزة", owners: ["م - اسلام"], freq: "حسب الخطة", targetNum: 100, targetText: "1", kpi: "نسبة الأجهزة المعايرة في موعدها", calc: "الأجهزة المعايرة في الموعد ÷ المستحقة ×100", desc: "متابعة خطة معايرة أجهزة القياس والفحص في مواعيدها والتأكد من صلاحيتها للاستخدام." },
-      { id: 24, name: "اجتماع الجودة الاسبوعى", owners: ["م - اسلام", "م محمد", "م احمد ربيع", "م ياسر", "د محمد"], freq: "أسبوعي", targetNum: 95, targetText: "≥95%", kpi: "نسبة تنفيذ الاجتماعات", calc: "الاجتماعات المنفذة ÷ المخططة ×100", desc: "اجتماع أسبوعي لمناقشة المواضيع المفتوحة والمعلقة والخطط المستقبلية ومراجعة إنجاز الأعمال وتوافر الموارد." }
+        <!-- أدوات التحكم والمستخدم -->
+        <div class="flex items-center gap-2 flex-wrap">
+          <!-- بيانات المستخدم الحالي -->
+          <div class="flex items-center gap-2 bg-slate-100 px-3 py-1.5 rounded-xl border border-slate-200">
+            <div class="w-7 h-7 rounded-lg bg-emerald-700 text-white flex items-center justify-center text-xs font-bold" id="current-user-avatar">م</div>
+            <div class="leading-tight">
+              <p class="text-xs font-bold text-slate-800" id="current-user-name">مدير الجودة</p>
+              <p class="text-[10px] font-semibold text-emerald-700" id="current-user-role">صلاحيات كاملة</p>
+            </div>
+          </div>
+
+          <!-- أزرار الإجراءات السريعة -->
+          <button id="btn-admin-settings" onclick="openAdminModal()" class="hidden items-center gap-1.5 bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold px-3 py-2 rounded-xl transition shadow-sm">
+            <i data-lucide="settings" class="w-4 h-4"></i>
+            <span>إعدادات الإدارة والفريق</span>
+          </button>
+
+          <button onclick="openBackupModal()" class="flex items-center gap-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-xs font-bold px-3 py-2 rounded-xl transition" title="نسخ احتياطي واستيراد">
+            <i data-lucide="database" class="w-4 h-4 text-emerald-600"></i>
+            <span class="hidden md:inline">نسخ احتياطي</span>
+          </button>
+
+          <button onclick="printReport()" class="flex items-center gap-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-xs font-bold px-3 py-2 rounded-xl transition" title="طباعة التقرير الشهري">
+            <i data-lucide="printer" class="w-4 h-4 text-blue-600"></i>
+            <span class="hidden md:inline">طباعة التقرير</span>
+          </button>
+
+          <button onclick="logout()" class="flex items-center gap-1.5 bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-xs font-bold px-3 py-2 rounded-xl transition" title="تبديل الحساب / خروج">
+            <i data-lucide="log-out" class="w-4 h-4"></i>
+            <span class="hidden sm:inline">تبديل الحساب</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- المحتوى الرئيسي -->
+    <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 flex-1">
+
+      <!-- شريط التصفية والفترة الزمنية -->
+      <section class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 no-print">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end">
+          <!-- الشهر -->
+          <div>
+            <label class="block text-xs font-bold text-slate-500 mb-1">الشهر</label>
+            <select id="filter-month" onchange="onPeriodChange()" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm font-bold text-slate-800 focus:border-emerald-600 focus:outline-none">
+              <option value="0">يناير (1)</option>
+              <option value="1">فبراير (2)</option>
+              <option value="2">مارس (3)</option>
+              <option value="3">أبريل (4)</option>
+              <option value="4">مايو (5)</option>
+              <option value="5">يونيو (6)</option>
+              <option value="6">يوليو (7)</option>
+              <option value="7">أغسطس (8)</option>
+              <option value="8">سبتمبر (9)</option>
+              <option value="9">أكتوبر (10)</option>
+              <option value="10">نوفمبر (11)</option>
+              <option value="11">ديسمبر (12)</option>
+            </select>
+          </div>
+
+          <!-- السنة -->
+          <div>
+            <label class="block text-xs font-bold text-slate-500 mb-1">السنة</label>
+            <select id="filter-year" onchange="onPeriodChange()" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm font-bold text-slate-800 focus:border-emerald-600 focus:outline-none">
+              <option value="2025">2025</option>
+              <option value="2026" selected>2026</option>
+              <option value="2027">2027</option>
+            </select>
+          </div>
+
+          <!-- تصفية حسب المهندس/المراقب -->
+          <div>
+            <label class="block text-xs font-bold text-slate-500 mb-1">المسؤول / المراقب</label>
+            <select id="filter-staff" onchange="renderAll()" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm font-bold text-slate-800 focus:border-emerald-600 focus:outline-none">
+              <option value="all">جميع أفراد الإدارة</option>
+            </select>
+          </div>
+
+          <!-- تصفية حسب الشفت -->
+          <div>
+            <label class="block text-xs font-bold text-slate-500 mb-1">فلتر عرض الشفت</label>
+            <select id="filter-shift" onchange="renderAll()" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm font-bold text-slate-800 focus:border-emerald-600 focus:outline-none">
+              <option value="all">الكل (نهاري + ليلي)</option>
+              <option value="day">☀️ الشفت النهاري فقط</option>
+              <option value="night">🌙 الشفت الليلي فقط</option>
+            </select>
+          </div>
+
+          <!-- تصفية حسب الدورية -->
+          <div>
+            <label class="block text-xs font-bold text-slate-500 mb-1">الدورية</label>
+            <select id="filter-freq" onchange="renderAll()" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm font-bold text-slate-800 focus:border-emerald-600 focus:outline-none">
+              <option value="all">جميع الدوريات</option>
+              <option value="Daily">يومي (Daily)</option>
+              <option value="Weekly">أسبوعي (Weekly)</option>
+              <option value="MONTHLY">شهري (Monthly)</option>
+              <option value="If Any">عند الورود (If Any)</option>
+              <option value="Quaterly">ربع سنوي (Quarterly)</option>
+              <option value="Yearly">سنوي (Yearly)</option>
+            </select>
+          </div>
+
+          <!-- بحث سريع -->
+          <div>
+            <label class="block text-xs font-bold text-slate-500 mb-1">بحث في البنود</label>
+            <div class="relative">
+              <input type="text" id="filter-search" oninput="renderAll()" placeholder="ابحث باسم النشاط..." class="w-full rounded-xl border border-slate-300 bg-slate-50 pr-9 pl-3 py-2 text-sm font-semibold text-slate-800 focus:border-emerald-600 focus:outline-none" />
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2"></i>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- بطاقات ملخص الأداء العام (Top KPI Cards) -->
+      <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 print-card flex items-center justify-between">
+          <div>
+            <p class="text-xs font-bold text-slate-500">متوسط الالتزام العام</p>
+            <h3 id="stat-overall-kpi" class="text-2xl sm:text-3xl font-extrabold text-emerald-600 mt-1">0%</h3>
+            <p id="stat-overall-sub" class="text-[11px] text-slate-400 mt-1">بناءً على الأنشطة المسجلة</p>
+          </div>
+          <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+            <i data-lucide="trending-up" class="w-6 h-6"></i>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 print-card flex items-center justify-between">
+          <div>
+            <p class="text-xs font-bold text-slate-500">البنود المحققة للهدف</p>
+            <h3 id="stat-achieved-count" class="text-2xl sm:text-3xl font-extrabold text-slate-800 mt-1">0 / 24</h3>
+            <p id="stat-below-target" class="text-[11px] text-amber-600 font-semibold mt-1">0 بند دون المستهدف</p>
+          </div>
+          <div class="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center">
+            <i data-lucide="check-circle-2" class="w-6 h-6"></i>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 print-card flex items-center justify-between">
+          <div>
+            <p class="text-xs font-bold text-slate-500">مقارنة الشفتات (نهاري / ليلي)</p>
+            <div class="flex items-center gap-3 mt-1">
+              <span class="text-sm font-extrabold text-amber-600" id="stat-day-shift">☀️ 0%</span>
+              <span class="text-slate-300">|</span>
+              <span class="text-sm font-extrabold text-indigo-600" id="stat-night-shift">🌙 0%</span>
+            </div>
+            <p class="text-[11px] text-slate-400 mt-1">متوسط تنفيذ الشفتين</p>
+          </div>
+          <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center">
+            <i data-lucide="sun-moon" class="w-6 h-6"></i>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 print-card flex items-center justify-between">
+          <div>
+            <p class="text-xs font-bold text-slate-500">الأعلى أداءً في الشهر</p>
+            <h3 id="stat-top-performer" class="text-lg sm:text-xl font-extrabold text-slate-800 mt-1 truncate max-w-[160px]">—</h3>
+            <p id="stat-top-score" class="text-[11px] text-emerald-600 font-bold mt-1">في انتظار تسجيل البيانات</p>
+          </div>
+          <div class="w-12 h-12 rounded-2xl bg-purple-50 text-purple-600 flex items-center justify-center">
+            <i data-lucide="trophy" class="w-6 h-6"></i>
+          </div>
+        </div>
+      </section>
+
+      <!-- تبويبات التنقل الرئيسية -->
+      <div class="bg-white rounded-2xl p-1.5 shadow-sm border border-slate-200 inline-flex flex-wrap gap-1 no-print">
+        <button onclick="switchTab('activities')" id="tab-btn-activities" class="tab-btn px-4 py-2.5 rounded-xl text-sm font-bold flex items-center gap-2 transition bg-emerald-600 text-white shadow-sm">
+          <i data-lucide="calendar-check" class="w-4 h-4"></i>
+          <span>المتابعة الدورية والتقويم اليومي (24 بند)</span>
+        </button>
+        <button onclick="switchTab('staff')" id="tab-btn-staff" class="tab-btn px-4 py-2.5 rounded-xl text-sm font-bold flex items-center gap-2 transition text-slate-600 hover:bg-slate-100">
+          <i data-lucide="users" class="w-4 h-4"></i>
+          <span>تقييم الأفراد الشهري ومقارنة الأداء</span>
+        </button>
+        <button onclick="switchTab('analytics')" id="tab-btn-analytics" class="tab-btn px-4 py-2.5 rounded-xl text-sm font-bold flex items-center gap-2 transition text-slate-600 hover:bg-slate-100">
+          <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+          <span>الرسوم البيانية وتحليل المؤشرات</span>
+        </button>
+      </div>
+
+      <!-- ==================== التبويب 1: جدول الأنشطة والتقويم اليومي ==================== -->
+      <section id="tab-activities" class="space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 bg-emerald-50/80 border border-emerald-200 rounded-2xl p-3.5 text-xs text-emerald-900 no-print">
+          <div class="flex items-center gap-2">
+            <i data-lucide="info" class="w-4 h-4 text-emerald-600 shrink-0"></i>
+            <span>
+              <strong>طريقة العمل:</strong> اضغط على زر <strong>"تسجيل / تقويم 30 يوم"</strong> أمام أي نشاط لفتح التقويم اليومي للشفت النهاري ☀️ والليلي 🌙 أو إدخال الأرقام الشهرية مباشرة، وسيقوم النظام بحساب النسبة تلقائياً.
+            </span>
+          </div>
+          <div class="flex items-center gap-3 font-bold">
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> محقق للهدف</span>
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span> قريب من الهدف</span>
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-red-500"></span> دون الهدف</span>
+          </div>
+        </div>
+
+        <!-- قائمة الأنشطة -->
+        <div id="activities-list" class="grid grid-cols-1 gap-4">
+          <!-- يتم توليد بطاقات الأنشطة الـ 24 ديناميكياً -->
+        </div>
+      </section>
+
+      <!-- ==================== التبويب 2: تقييم الأفراد الشهري ==================== -->
+      <section id="tab-staff" class="hidden space-y-6">
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div>
+              <h2 class="text-lg font-extrabold text-slate-800">بطاقات التقييم الشهري لأفراد إدارة الجودة</h2>
+              <p class="text-xs text-slate-500">يُحسب التقييم النهائي بالمتوسط الحسابي المتساوي لجميع البنود المسندة لكل فرد خلال الشهر المحدد.</p>
+            </div>
+            <span class="px-3 py-1 rounded-full bg-slate-100 text-slate-700 text-xs font-bold">المعادلة: المتوسط الحسابي المتساوي</span>
+          </div>
+
+          <div id="staff-cards-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            <!-- بطاقات تقييم كل موظف -->
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== التبويب 3: الرسوم البيانية ==================== -->
+      <section id="tab-analytics" class="hidden space-y-6">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm print-card">
+            <h3 class="text-base font-extrabold text-slate-800 mb-1">مقارنة الأداء الشهري لأفراد إدارة الجودة (%)</h3>
+            <p class="text-xs text-slate-500 mb-4">متوسط تحقق مؤشرات الأداء لكل فرد خلال الشهر</p>
+            <div class="h-72">
+              <canvas id="staffComparisonChart"></canvas>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm print-card">
+            <h3 class="text-base font-extrabold text-slate-800 mb-1">أداء الشفت النهاري ☀️ مقابل الشفت الليلي 🌙</h3>
+            <p class="text-xs text-slate-500 mb-4">مقارنة الالتزام بالتنفيذ بين الشفتين حسب الدوريات</p>
+            <div class="h-72">
+              <canvas id="shiftComparisonChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm print-card">
+          <h3 class="text-base font-extrabold text-slate-800 mb-1">تحليل تحقق الأهداف لجميع بنود خطة الجودة (24 بند)</h3>
+          <p class="text-xs text-slate-500 mb-4">مقارنة النسبة المحققة (الأعمدة) بالهدف المستهدف (الخط الأحمر)</p>
+          <div class="h-80">
+            <canvas id="allKpisChart"></canvas>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ==================== نافذة التقويم اليومي وتسجيل البيانات (Modal) ==================== -->
+  <div id="calendar-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+    <div class="bg-white rounded-3xl shadow-2xl max-w-4xl w-full p-5 sm:p-6 border border-slate-200 my-auto max-h-[92vh] flex flex-col">
+      <!-- رأس النافذة -->
+      <div class="flex items-start justify-between gap-3 pb-4 border-b border-slate-200">
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <span id="modal-kpi-badge" class="px-2.5 py-0.5 rounded-lg bg-emerald-100 text-emerald-800 text-xs font-extrabold">بند #1</span>
+            <span id="modal-freq-badge" class="px-2.5 py-0.5 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold">Daily</span>
+            <span id="modal-target-badge" class="px-2.5 py-0.5 rounded-lg bg-blue-50 text-blue-700 text-xs font-bold">الهدف: ≥ 95%</span>
+          </div>
+          <h3 id="modal-kpi-title" class="text-lg sm:text-xl font-extrabold text-slate-800 mt-1.5">اسم النشاط</h3>
+          <p id="modal-kpi-summary" class="text-xs text-slate-500 mt-0.5">ملخص النشاط</p>
+        </div>
+        <button onclick="closeCalendarModal()" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- جسم النافذة القابل للتمرير -->
+      <div class="py-4 overflow-y-auto space-y-5 flex-1">
+        <!-- اختيار الموظف المُسجِّل (في حال وجود أكثر من مسؤول أو دخول المدير) -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-50 p-3.5 rounded-2xl border border-slate-200">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">المراقب / المهندس المسؤول</label>
+            <select id="modal-staff-select" onchange="loadModalDataForSelectedStaff()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-800">
+              <!-- يملأ بالمسؤولين -->
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">معادلة حساب KPI</label>
+            <div id="modal-formula-box" class="bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700">
+              (المنفذ ÷ المخطط) × 100
+            </div>
+          </div>
+          <div class="flex flex-col justify-center bg-white border border-slate-200 rounded-xl px-3 py-2">
+            <span class="text-[11px] font-bold text-slate-400">النتيجة المحسوبة للشهر:</span>
+            <div class="flex items-baseline justify-between">
+              <span id="modal-live-score" class="text-xl font-extrabold text-emerald-600">0%</span>
+              <span id="modal-live-counts" class="text-[11px] font-bold text-slate-500">0 / 0</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- أدوات التسجيل السريع -->
+        <div class="flex flex-wrap items-center justify-between gap-2 bg-amber-50/70 border border-amber-200 p-3 rounded-2xl">
+          <div class="text-xs text-amber-900 font-semibold">
+            <strong>أدوات سريعة للتقويم:</strong> اضغط على أي يوم/شفت لتبديل حالته:
+            <span class="inline-block px-2 py-0.5 rounded bg-emerald-600 text-white text-[11px] font-bold mx-0.5">✓ تم / مطابق</span>
+            <span class="inline-block px-2 py-0.5 rounded bg-red-600 text-white text-[11px] font-bold mx-0.5">✕ لم يتم / غير مطابق</span>
+            <span class="inline-block px-2 py-0.5 rounded bg-slate-200 text-slate-600 text-[11px] font-bold mx-0.5">— غير مسجل</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="bulkFillDays('day', 'pass')" class="px-2.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold transition">
+              تحديد كل النهاري ✓
+            </button>
+            <button type="button" onclick="bulkFillDays('night', 'pass')" class="px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition">
+              تحديد كل الليلي ✓
+            </button>
+            <button type="button" onclick="clearMonthCalendar()" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-red-50 text-red-600 border border-red-200 text-xs font-bold transition">
+              مسح الشهر
+            </button>
+          </div>
+        </div>
+
+        <!-- شبكة التقويم اليومي (30 / 31 يوم) -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <h4 class="text-sm font-extrabold text-slate-800 flex items-center gap-1.5">
+              <i data-lucide="calendar-days" class="w-4 h-4 text-emerald-600"></i>
+              <span>التقويم اليومي للشهر (شفت نهاري ☀️ وشفت ليلي 🌙)</span>
+            </h4>
+            <span id="modal-days-count-label" class="text-xs font-bold text-slate-500">30 يوم</span>
+          </div>
+          <div id="modal-calendar-grid" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-2.5">
+            <!-- يتم توليد بطاقات الأيام من 1 إلى 30/31 -->
+          </div>
+        </div>
+
+        <!-- إدخال كمي مباشر (بسط ومقام) + مؤشر الفعالية والملاحظات -->
+        <div class="border-t border-slate-200 pt-4 space-y-4">
+          <div class="flex items-center justify-between">
+            <h4 class="text-sm font-extrabold text-slate-800">أو الإدخال الكمي الإجمالي للشهر (اختياري للعينات والكميات)</h4>
+            <label class="inline-flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer">
+              <input type="checkbox" id="modal-use-manual-totals" onchange="toggleManualTotals()" class="rounded text-emerald-600 focus:ring-emerald-500 w-4 h-4" />
+              <span>اعتماد الأرقام الإجمالية اليدوية بدلاً من عدّ أيام التقويم</span>
+            </label>
+          </div>
+
+          <div id="manual-totals-box" class="grid grid-cols-1 sm:grid-cols-2 gap-3 opacity-50 pointer-events-none transition">
+            <div>
+              <label id="modal-num-label" class="block text-xs font-bold text-slate-600 mb-1">البسط (المنفذ / المطابق / المقبول)</label>
+              <input type="number" step="any" min="0" id="modal-manual-num" oninput="recalcModalPreview()" placeholder="مثال: 48" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold text-slate-800" />
+            </div>
+            <div>
+              <label id="modal-den-label" class="block text-xs font-bold text-slate-600 mb-1">المقام (المخطط / الإجمالي / المستحق)</label>
+              <input type="number" step="any" min="0" id="modal-manual-den" oninput="recalcModalPreview()" placeholder="مثال: 50" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold text-slate-800" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">
+                مؤشر الفعالية المقترح: <span id="modal-eff-label" class="text-emerald-700 font-normal"></span>
+              </label>
+              <input type="text" id="modal-eff-value" placeholder="مثال: انخفضت الملاحظات المتكررة بنسبة 40% (أو 98%)" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-800" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">ملاحظات فنية / أسباب الحيود (إن وجدت)</label>
+              <input type="text" id="modal-notes" placeholder="اكتب أي ملاحظات تخص التنفيذ أو الإجراءات التصحيحية..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-800" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- تذييل النافذة -->
+      <div class="pt-4 border-t border-slate-200 flex items-center justify-end gap-2">
+        <button type="button" onclick="closeCalendarModal()" class="px-4 py-2.5 rounded-xl border border-slate-300 text-slate-700 text-xs font-bold hover:bg-slate-50 transition">
+          إلغاء
+        </button>
+        <button type="button" onclick="saveModalEntry()" class="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-md shadow-emerald-600/20 flex items-center gap-1.5 transition">
+          <i data-lucide="save" class="w-4 h-4"></i>
+          <span>حفظ البيانات وتحديث المؤشر</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== نافذة إعدادات مدير الجودة (Admin Panel) ==================== -->
+  <div id="admin-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+    <div class="bg-white rounded-3xl shadow-2xl max-w-5xl w-full p-5 sm:p-6 border border-slate-200 my-auto max-h-[92vh] flex flex-col">
+      <div class="flex items-center justify-between pb-4 border-b border-slate-200">
+        <div class="flex items-center gap-2.5">
+          <div class="w-10 h-10 rounded-xl bg-slate-800 text-white flex items-center justify-center">
+            <i data-lucide="sliders" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="text-lg font-extrabold text-slate-800">لوحة تحكم مدير الجودة — إدارة الفريق والبنود</h3>
+            <p class="text-xs text-slate-500">تعديل أسماء الأفراد، إضافة موظف جديد، تعديل كلمات المرور، أو تعديل مستهدفات ومسؤولي البنود</p>
+          </div>
+        </div>
+        <button onclick="closeAdminModal()" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- تبويبات داخل الإعدادات -->
+      <div class="flex gap-2 mt-4 border-b border-slate-200 pb-3">
+        <button onclick="switchAdminSubTab('staff')" id="admin-sub-staff" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-800 text-white">
+          1. إدارة أفراد الجودة والحسابات
+        </button>
+        <button onclick="switchAdminSubTab('kpis')" id="admin-sub-kpis" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">
+          2. إدارة بنود الجودة والمستهدفات (Targets)
+        </button>
+      </div>
+
+      <div class="py-4 overflow-y-auto flex-1 space-y-5">
+        <!-- القسم الأول: إدارة الفريق -->
+        <div id="admin-panel-staff" class="space-y-4">
+          <div class="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-4">
+            <h4 class="text-sm font-extrabold text-emerald-900 mb-3">إضافة فرد جديد لإدارة الجودة</h4>
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+              <input type="text" id="new-staff-name" placeholder="الاسم (مثال: م. كريم محمود)" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold" />
+              <input type="text" id="new-staff-title" placeholder="المسمى الوظيفي (مثال: مراقب جودة)" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold" />
+              <input type="text" id="new-staff-pin" placeholder="رمز الدخول PIN (مثال: 1234)" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold" />
+              <button type="button" onclick="addNewStaff()" class="bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl px-4 py-2 text-xs font-bold flex items-center justify-center gap-1.5">
+                <i data-lucide="user-plus" class="w-4 h-4"></i>
+                <span>إضافة الموظف</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto border border-slate-200 rounded-2xl">
+            <table class="w-full text-right text-xs">
+              <thead class="bg-slate-100 text-slate-700 font-extrabold">
+                <tr>
+                  <th class="p-3">الاسم</th>
+                  <th class="p-3">المسمى الوظيفي</th>
+                  <th class="p-3">الصلاحية</th>
+                  <th class="p-3">رمز الدخول (PIN)</th>
+                  <th class="p-3 text-center">إجراءات</th>
+                </tr>
+              </thead>
+              <tbody id="admin-staff-tbody" class="divide-y divide-slate-200">
+                <!-- قائمة الموظفين -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- القسم الثاني: إدارة البنود -->
+        <div id="admin-panel-kpis" class="hidden space-y-4">
+          <div class="bg-blue-50/70 border border-blue-200 rounded-2xl p-4">
+            <h4 class="text-sm font-extrabold text-blue-900 mb-3">إضافة بند جودة جديد للخطة</h4>
+            <div class="grid grid-cols-1 sm:grid-cols-5 gap-2.5">
+              <input type="text" id="new-kpi-name" placeholder="اسم النشاط / البند" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold sm:col-span-2" />
+              <select id="new-kpi-freq" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold">
+                <option value="Daily">يومي (Daily)</option>
+                <option value="Weekly">أسبوعي (Weekly)</option>
+                <option value="MONTHLY">شهري (MONTHLY)</option>
+                <option value="If Any">عند الورود (If Any)</option>
+                <option value="Quaterly">ربع سنوي (Quaterly)</option>
+                <option value="Yearly">سنوي (Yearly)</option>
+              </select>
+              <input type="number" id="new-kpi-target" placeholder="الهدف % (مثال: 95)" value="95" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold" />
+              <button type="button" onclick="addNewKpiItem()" class="bg-blue-600 hover:bg-blue-700 text-white rounded-xl px-3 py-2 text-xs font-bold flex items-center justify-center gap-1">
+                <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                <span>إضافة البند</span>
+              </button>
+            </div>
+          </div>
+
+          <div id="admin-kpis-list" class="space-y-3">
+            <!-- قائمة تعديل البنود الـ 24 -->
+          </div>
+        </div>
+      </div>
+
+      <div class="pt-4 border-t border-slate-200 flex justify-between items-center">
+        <button type="button" onclick="resetFactoryDefaults()" class="text-xs font-bold text-red-600 hover:underline">
+          استعادة الإعدادات الافتراضية للشيت
+        </button>
+        <button type="button" onclick="closeAdminModal()" class="px-6 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold">
+          إغلاق وحفظ التغييرات
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== نافذة النسخ الاحتياطي وإعدادات السحابة ==================== -->
+  <div id="backup-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl shadow-2xl max-w-lg w-full p-6 border border-slate-200 space-y-5">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+        <h3 class="text-base font-extrabold text-slate-800 flex items-center gap-2">
+          <i data-lucide="database" class="w-5 h-5 text-emerald-600"></i>
+          <span>حفظ البيانات والنسخ الاحتياطي</span>
+        </h3>
+        <button onclick="closeBackupModal()" class="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 text-xs text-emerald-900 space-y-1.5">
+        <p class="font-extrabold">✅ إجابة سؤالك حول حفظ البيانات عند إغلاق الصفحة:</p>
+        <p>جميع البيانات التي تدخلها أنت أو المراقبون يتم <strong>حفظها تلقائياً وبشكل فوري</strong> في ذاكرة المتصفح الدائمة (LocalStorage) ولا تضيع أبداً عند إغلاق الصفحة أو إعادة تشغيل الجهاز.</p>
+        <p>ولمشاركة البيانات بين أجهزة المراقبين وجهازك كمدير جودة في الوقت الفعلي، يمكنك استخدام التصدير/الاستيراد أدناه أو ربط قاعدة بيانات Firebase سحابية مجانية.</p>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <button onclick="exportBackupJSON()" class="flex items-center justify-center gap-2 bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs py-3 px-4 rounded-xl transition">
+          <i data-lucide="download" class="w-4 h-4"></i>
+          <span>تصدير نسخة احتياطية (JSON)</span>
+        </button>
+
+        <label class="flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs py-3 px-4 rounded-xl transition cursor-pointer">
+          <i data-lucide="upload" class="w-4 h-4"></i>
+          <span>استيراد / دمج ملف (JSON)</span>
+          <input type="file" accept=".json" onchange="importBackupJSON(event)" class="hidden" />
+        </label>
+      </div>
+
+      <div class="border-t border-slate-200 pt-4">
+        <button onclick="closeBackupModal(); openCloudConfigModal();" class="w-full flex items-center justify-center gap-2 bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 font-bold text-xs py-2.5 px-4 rounded-xl transition">
+          <i data-lucide="cloud" class="w-4 h-4"></i>
+          <span>إعداد المزامنة السحابية الفورية بين الأجهزة (Firebase)</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== نافذة إعدادات Firebase السحابية ==================== -->
+  <div id="cloud-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl shadow-2xl max-w-lg w-full p-6 border border-slate-200 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+        <h3 class="text-base font-extrabold text-slate-800 flex items-center gap-2">
+          <i data-lucide="cloud" class="w-5 h-5 text-blue-600"></i>
+          <span>ربط المزامنة السحابية المشتركة (Firebase)</span>
+        </h3>
+        <button onclick="closeCloudConfigModal()" class="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <p class="text-xs text-slate-600 leading-relaxed">
+        إذا كنت ترغب في أن يقوم كل مراقب جودة بتسجيل بياناته من هاتفه فتظهر لديك فوراً على جهازك، الصق كود إعدادات مشروع <strong>Firebase (firebaseConfig JSON)</strong> هنا. في حال تركه فارغاً، يعمل التطبيق بكامل طاقته محلياً.
+      </p>
+
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1">كود إعدادات Firebase (JSON):</label>
+        <textarea id="firebase-config-input" rows="5" placeholder='{"apiKey": "...", "authDomain": "...", "projectId": "...", "appId": "..."}' class="w-full rounded-xl border border-slate-300 bg-slate-50 p-3 text-xs font-mono text-left" dir="ltr"></textarea>
+      </div>
+
+      <div class="flex items-center justify-between pt-2">
+        <button onclick="clearFirebaseConfig()" class="text-xs font-bold text-red-600 hover:underline">إلغاء الربط السحابي</button>
+        <div class="flex gap-2">
+          <button onclick="closeCloudConfigModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-bold">إغلاق</button>
+          <button onclick="saveFirebaseConfig()" class="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold">حفظ وتفعيل المزامنة</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- إشعار Toast مخصص (بديل alert) -->
+  <div id="toast-container" class="fixed bottom-5 left-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- ==================== المنطق البرمجي والبيانات ==================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // ==================== 1. البيانات الافتراضية المستخرجة من شيت الإكسل ====================
+    const DEFAULT_STAFF = [
+      { id: 'manager', name: 'مدير الجودة (إدارة المصنع)', title: 'مدير إدارة الجودة والسلامة', role: 'manager', pin: '0000' },
+      { id: 'eslam', name: 'م. إسلام', title: 'مهندس / مراقب جودة', role: 'inspector', pin: '1234' },
+      { id: 'mohamed', name: 'م. محمد', title: 'مهندس / مراقب جودة', role: 'inspector', pin: '1234' },
+      { id: 'ahmed_rabie', name: 'م. أحمد ربيع', title: 'مهندس جودة الفروع والمخازن', role: 'inspector', pin: '1234' },
+      { id: 'yasser', name: 'م. ياسر', title: 'أخصائي تدريب وتوعية', role: 'inspector', pin: '1234' },
+      { id: 'dr_mohamed', name: 'د. محمد', title: 'استشاري / مسؤول تدريب وجودة', role: 'inspector', pin: '1234' }
     ];
 
-    let state = {
-      manager: { name: "مدير الجودة", pin: "0000" },
-      members: [
-        { name: "م - اسلام", pin: "1234" },
-        { name: "م محمد", pin: "1234" },
-        { name: "م احمد ربيع", pin: "1234" },
-        { name: "م ياسر", pin: "1234" },
-        { name: "د محمد", pin: "1234" }
-      ],
-      tasks: JSON.parse(JSON.stringify(INITIAL_TASKS)),
+    const DEFAULT_KPIS = [
+      {
+        id: 1,
+        name: 'مرور أقسام',
+        summary: 'متابعة التزام التشغيل بتعليمات الجودة وسلامة الغذاء أثناء التشغيل في الأقسام الإنتاجية.',
+        assignees: ['eslam', 'mohamed'],
+        freq: 'Daily',
+        freqLabel: 'يومي',
+        kpiName: 'نسبة تنفيذ جولات مرور الأقسام',
+        formula: '(عدد الجولات المنفذة ÷ عدد الجولات المخططة) × 100',
+        effKpi: 'انخفاض تكرار نفس الملاحظة في القسم خلال الشهر',
+        target: 95,
+        targetType: 'min', // >= target
+        targetText: '≥ 95%',
+        supportsShifts: true
+      },
+      {
+        id: 2,
+        name: 'تفتيش Hygine',
+        summary: 'التفتيش على نظافة الأفراد، الالتزام بالزي الوقائي، غسل وتطهير الأيدي، والممارسات الصحية للعاملين.',
+        assignees: ['eslam', 'mohamed'],
+        freq: 'Daily',
+        freqLabel: 'يومي',
+        kpiName: 'نسبة الالتزام بمعايير Hygiene',
+        formula: '(عدد نقاط التفتيش المطابقة ÷ إجمالي نقاط التفتيش) × 100',
+        effKpi: 'نسبة تحسن درجة تفتيش Hygiene عن الشهر السابق',
+        target: 95,
+        targetType: 'min',
+        targetText: '≥ 95%',
+        supportsShifts: true
+      },
+      {
+        id: 3,
+        name: 'مرور نظافات',
+        summary: 'التأكد من تنفيذ خطة النظافة والتطهير للمعدات والأسطح والأرضيات قبل وبعد التشغيل.',
+        assignees: ['eslam', 'mohamed'],
+        freq: 'Daily',
+        freqLabel: 'يومي',
+        kpiName: 'نسبة الالتزام بخطة النظافة والتطهير',
+        formula: '(عدد مهام النظافة المنفذة والمطابقة ÷ المخططة) × 100',
+        effKpi: 'انخفاض ملاحظات النظافة المتكررة بين الشفتات',
+        target: 95,
+        targetType: 'min',
+        targetText: '≥ 95%',
+        supportsShifts: true
+      },
+      {
+        id: 4,
+        name: 'مرور وحدات التبريد - التجميد',
+        summary: 'مراجعة وتسجيل درجات حرارة الثلاجات والمجمدات والتأكد من عملها ضمن الحدود الحرجة الآمنة.',
+        assignees: ['eslam', 'mohamed'],
+        freq: 'Daily',
+        freqLabel: 'يومي',
+        kpiName: 'نسبة الالتزام بدرجات حرارة التبريد والتجميد',
+        formula: '(عدد القراءات المطابقة للحدود ÷ إجمالي القراءات) × 100',
+        effKpi: 'سرعة الاستجابة عند انحراف الحرارة (< 30 دقيقة)',
+        target: 98,
+        targetType: 'min',
+        targetText: '≥ 98%',
+        supportsShifts: true
+      },
+      {
+        id: 5,
+        name: 'Work Order',
+        summary: 'إصدار ومتابعة أوامر الشغل الخاصة بالصيانة التي تؤثر على سلامة الغذاء وجودة التشغيل.',
+        assignees: ['mohamed'],
+        freq: 'Daily',
+        freqLabel: 'يومي',
+        kpiName: 'نسبة إغلاق أوامر الشغل (WO) في الموعد',
+        formula: '(عدد WO المغلقة في الموعد ÷ إجمالي WO المستحقة) × 100',
+        effKpi: 'انخفاض الأعطال المتكررة لنفس المعدة',
+        target: 90,
+        targetType: 'min',
+        targetText: '≥ 90%',
+        supportsShifts: true
+      },
+      {
+        id: 6,
+        name: 'مرور مخزن الخامات بالمصنع',
+        summary: 'التفتيش على ظروف التخزين، التهوية، الفصل، الصلاحيات، ونظافة مخزن الخامات بالمصنع.',
+        assignees: ['mohamed'],
+        freq: 'Weekly',
+        freqLabel: 'أسبوعي',
+        kpiName: 'نسبة مطابقة مخزن الخامات لمعايير التخزين',
+        formula: '(نقاط المطابقة ÷ إجمالي نقاط الفحص) × 100',
+        effKpi: 'صفر خامات منتهية الصلاحية أو تالفة بسبب سوء التخزين',
+        target: 95,
+        targetType: 'min',
+        targetText: '≥ 95%',
+        supportsShifts: false
+      },
+      {
+        id: 7,
+        name: 'استلام اللبن',
+        summary: 'فحص الشحنات الواردة من اللبن (حرارة، حموضة، كثافة، اختبارات غش، نظافة وسيلة النقل) قبل القبول.',
+        assignees: ['eslam', 'mohamed'],
+        freq: 'If Any',
+        freqLabel: 'عند الاستلام',
+        kpiName: 'نسبة مطابقة شحنات اللبن المستلمة للمواصفات',
+        formula: '(عدد الشحنات المقبولة ÷ إجمالي الشحنات الواردة) × 100',
+        effKpi: 'انخفاض نسبة الرفض أو الحيود في توريدات اللبن',
+        target: 95,
+        targetType: 'min',
+        targetText: '≥ 95%',
+        supportsShifts: false
+      },
+      {
+        id: 8,
+        name: 'استلام الفاكهة والخضروات',
+        summary: 'فحص الفاكهة والخضروات الواردة من حيث الطزاجة، الخلو من الإصابات والحشرات، والفرز الظاهري.',
+        assignees: ['eslam', 'mohamed'],
+        freq: 'If Any',
+        freqLabel: 'عند الاستلام',
+        kpiName: 'نسبة مطابقة استلامات الفاكهة والخضروات',
+        formula: '(عدد الشحنات/الكميات المقبولة ÷ إجمالي المستلم) × 100',
+        effKpi: 'انخفاض نسبة الهالك الناتج عن جودة الخامة الواردة',
+        target: 95,
+        targetType: 'min',
+        targetText: '≥ 95%',
+        supportsShifts: false
+      },
+      {
+        id: 9,
+        name: 'استلام البيض',
+        summary: 'فحص البيض الوارد (نظافة القشرة، خلو من الكسر، الصلاحية، ودرجة حرارة النقل).',
+        assignees: ['eslam', 'mohamed'],
+        freq: 'If Any',
+        freqLabel: 'عند الاستلام',
+        kpiName: 'نسبة مطابقة شحنات البيض الواردة',
+        formula: '(عدد الشحنات المطابقة ÷ إجمالي الشحنات) × 100',
+        effKpi: 'عدم حدوث أي حالات تلوث أو تلف أثناء التخزين والتشغيل',
+        target: 95,
+        targetType: 'min',
+        targetText: '≥ 95%',
+        supportsShifts: false
+      },
+      {
+        id: 10,
+        name: 'أعمال مكافحة',
+        summary: 'متابعة زيارات شركة المكافحة، فحص المصائد، والتأكد من خلو المصنع من الآفات والقوارض.',
+        assignees: ['eslam', 'mohamed'],
+        freq: 'MONTHLY',
+        freqLabel: 'شهري',
+        kpiName: 'نسبة تنفيذ برنامج مكافحة الآفات',
+        formula: '(الزيارات/الفحوصات المنفذة ÷ المخططة) × 100',
+        effKpi: 'معدل رصد الآفات داخل المصنع (≤ 1 مشاهدة غير حرجة)',
+        target: 95,
+        targetType: 'min',
+        targetText: '≥ 95% (≤1 مشاهدة)',
+        supportsShifts: false
+      },
+      {
+        id: 11,
+        name: 'المرتجعات',
+        summary: 'حصر وفحص المنتجات المرتجعة من السوق/الفروع وتحديد أسباب الارتجاع واتخاذ القرار المناسب.',
+        assignees: ['eslam', 'mohamed'],
+        freq: 'MONTHLY',
+        freqLabel: 'شهري',
+        kpiName: 'نسبة المرتجعات المرتبطة بالجودة',
+        formula: '(كمية المرتجع لأسباب جودة ÷ إجمالي المبيعات) × 100 (أو نسبة الفحص 100%)',
+        effKpi: 'انخفاض نسبة المرتجعات الشهرية مقارنة بالمتوسط',
+        target: 95,
+        targetType: 'min',
+        targetText: 'اتجاه تنازلي / ≥95% فحص',
+        supportsShifts: false
+      },
+      {
+        id: 12,
+        name: 'متابعة الشكاوى',
+        summary: 'استقبال وتسجيل شكاوى العملاء والفروع ومتابعة الرد عليها وإغلاقها في الوقت المحدد.',
+        assignees: ['eslam', 'mohamed'],
+        freq: 'MONTHLY',
+        freqLabel: 'شهري',
+        kpiName: 'معدل إغلاق ومتابعة شكاوى العملاء في الموعد',
+        formula: '(الشكاوى المغلقة في الموعد ÷ إجمالي الشكاوى الواردة) × 100',
+        effKpi: 'انخفاض إجمالي الشكاوى الشهرية للعملاء',
+        target: 95,
+        targetType: 'min',
+        targetText: '≥ 95% إغلاق / تنازلي',
+        supportsShifts: false
+      },
+      {
+        id: 13,
+        name: 'تحليل الشكاوى',
+        summary: 'تحليل الأسباب الجذرية (Root Cause Analysis) للشكاوى المتكررة ووضع إجراءات وقائية لمنع التكرار.',
+        assignees: ['ahmed_rabie'],
+        freq: 'MONTHLY',
+        freqLabel: 'شهري',
+        kpiName: 'نسبة الشكاوى التي تم تحليل أسبابها الجذرية',
+        formula: '(عدد الشكاوى المحللة ÷ إجمالي الشكاوى المستحقة للتحليل) × 100',
+        effKpi: 'نسبة عدم تكرار نفس الشكوى بعد الإجراء التصحيحي (≤ 1 تكرار)',
+        target: 100,
+        targetType: 'min',
+        targetText: '100% تحليل',
+        supportsShifts: false
+      },
+      {
+        id: 14,
+        name: 'تحليل المواد الخام والمنتجات الحساسة',
+        summary: 'سحب عينات من الخامات والمنتجات الحساسة وإرسالها للتحليل المعملي (ميكروبيولوجي / كيميائي) طبقاً للخطة.',
+        assignees: ['eslam'],
+        freq: 'MONTHLY',
+        freqLabel: 'شهري',
+        kpiName: 'نسبة الالتزام بخطة التحاليل المعملية',
+        formula: '(عدد التحاليل المنفذة ÷ عدد التحاليل المخططة) × 100',
+        effKpi: 'نسبة مطابقة نتائج التحاليل للمواصفات القياسية',
+        target: 95,
+        targetType: 'min',
+        targetText: '≥ 95%',
+        supportsShifts: false
+      },
+      {
+        id: 15,
+        name: 'تحليل المياة',
+        summary: 'سحب عينات المياه المستخدمة في التصنيع والغسيل وإجراء التحاليل الكيميائية والميكروبيولوجية الدورية.',
+        assignees: ['eslam'],
+        freq: 'Quaterly',
+        freqLabel: 'ربع سنوي / حسب الخطة',
+        kpiName: 'نسبة مطابقة تحاليل المياه للمعايير القياسية',
+        formula: '(عدد النتائج المطابقة ÷ إجمالي نتائج تحاليل المياه) × 100',
+        effKpi: 'صفر تجاوزات ميكروبيولوجية في مياه التصنيع',
+        target: 100,
+        targetType: 'min',
+        targetText: '100% للمعايير الحرجة',
+        supportsShifts: false
+      },
+      {
+        id: 16,
+        name: 'اختبار الشربات',
+        summary: 'قياس تركيز السكر (Brix)، الحموضة (pH)، والخواص الحسية للشربات أثناء التحضير وقبل الاستخدام.',
+        assignees: ['mohamed'],
+        freq: 'Daily',
+        freqLabel: 'يومي / حسب التشغيل',
+        kpiName: 'نسبة مطابقة اختبارات الشربات للمواصفات',
+        formula: '(عدد العينات المطابقة للمواصفة ÷ إجمالي العينات المختبرة) × 100',
+        effKpi: 'صفر تشغيلات مرفوضة أو معاد ضبطها بعد التعبئة',
+        target: 98,
+        targetType: 'min',
+        targetText: '≥ 98%',
+        supportsShifts: true
+      },
+      {
+        id: 17,
+        name: 'تدريب وتوعية',
+        summary: 'تنفيذ برامج التدريب والتوعية للعاملين على سلامة الغذاء، النظافة الشخصية، وممارسات التصنيع الجيد (GMP).',
+        assignees: ['yasser', 'dr_mohamed'],
+        freq: 'MONTHLY',
+        freqLabel: 'شهري',
+        kpiName: 'نسبة تنفيذ خطة التدريب والتوعية الشهرية',
+        formula: '(عدد البرامج التدريبية المنفذة ÷ المخططة) × 100',
+        effKpi: 'نسبة اجتياز المتدربين للتقييم البعدي ≥ 85%',
+        target: 95,
+        targetType: 'min',
+        targetText: '≥ 95%',
+        supportsShifts: false
+      },
+      {
+        id: 18,
+        name: 'مرور المخازن مصنع - فروع',
+        summary: 'التفتيش الدوري على مخازن المصنع ومخازن الفروع للتأكد من سلامة التخزين وتطبيق مبدأ FEFO.',
+        assignees: ['eslam', 'ahmed_rabie'],
+        freq: 'Weekly',
+        freqLabel: 'أسبوعي / شهري',
+        kpiName: 'نسبة مطابقة المخازن (مصنع وفروع)',
+        formula: '(نقاط المطابقة ÷ إجمالي نقاط تقييم المخازن) × 100',
+        effKpi: 'انخفاض ملاحظات التخزين المتكررة في الفروع والمصنع',
+        target: 95,
+        targetType: 'min',
+        targetText: '≥ 95%',
+        supportsShifts: false
+      },
+      {
+        id: 19,
+        name: 'مرور الفروع',
+        summary: 'زيارات التفتيش الميداني على الفروع لمتابعة عرض المنتجات، التبريد، النظافة، وتاريخ الصلاحية.',
+        assignees: ['ahmed_rabie'],
+        freq: 'MONTHLY',
+        freqLabel: 'شهري',
+        kpiName: 'نسبة التزام الفروع بمعايير الجودة وسلامة الغذاء',
+        formula: '(عدد الفروع المطابقة / متوسط درجات الفروع ÷ الإجمالي) × 100',
+        effKpi: 'تحسن متوسط تقييم الفروع مقارنة بالزيارة السابقة',
+        target: 92,
+        targetType: 'min',
+        targetText: '≥ 92%',
+        supportsShifts: false
+      },
+      {
+        id: 20,
+        name: 'الاجراءات التصحيحية CARs',
+        summary: 'فتح ومتابعة إغلاق طلبات الإجراءات التصحيحية الناتجة عن المراجعات الداخلية وحالات عدم المطابقة.',
+        assignees: ['eslam'],
+        freq: 'MONTHLY',
+        freqLabel: 'شهري',
+        kpiName: 'نسبة إغلاق الإجراءات التصحيحية (CARs) في الموعد',
+        formula: '(عدد CARs المغلقة في الموعد ÷ إجمالي CARs المستحقة) × 100',
+        effKpi: 'نسبة فعالية الإجراءات التصحيحية (عدم تكرار الحيود)',
+        target: 90,
+        targetType: 'min',
+        targetText: '≥ 90%',
+        supportsShifts: false
+      },
+      {
+        id: 21,
+        name: 'فحص السيارات',
+        summary: 'فحص سيارات نقل الخامات والمنتجات النهائية (نظافة الصندوق، كفاءة التبريد، خلو من الروائح والآفات).',
+        assignees: ['mohamed'],
+        freq: 'Weekly',
+        freqLabel: 'أسبوعي',
+        kpiName: 'نسبة مطابقة سيارات النقل لمعايير سلامة الغذاء',
+        formula: '(عدد السيارات المطابقة ÷ إجمالي السيارات المفحوصة) × 100',
+        effKpi: 'صفر شحنات مرفوضة أو متضررة أثناء النقل',
+        target: 95,
+        targetType: 'min',
+        targetText: '≥ 95%',
+        supportsShifts: false
+      },
+      {
+        id: 22,
+        name: 'استلامات مواد تعبئة وتغليف',
+        summary: 'فحص مواد التعبئة والتغليف الواردة (الأبعاد، الطباعة، النظافة، شهادات المطابقة الغذائية) قبل القبول.',
+        assignees: ['mohamed'],
+        freq: 'If Any',
+        freqLabel: 'عند الاستلام',
+        kpiName: 'نسبة مطابقة استلامات مواد التعبئة والتغليف',
+        formula: '(عدد الاستلامات المقبولة ÷ إجمالي الاستلامات الواردة) × 100',
+        effKpi: 'انخفاض الهالك أو توقف خطوط التعبئة بسبب عيوب التغليف',
+        target: 95,
+        targetType: 'min',
+        targetText: '≥ 95%',
+        supportsShifts: false
+      },
+      {
+        id: 23,
+        name: 'معايرة الاجهزة',
+        summary: 'متابعة خطة المعايرة الخارجية والداخلية لأجهزة القياس (موازين، ثرمومترات، pH، Brix) في مواعيدها.',
+        assignees: ['eslam'],
+        freq: 'Yearly',
+        freqLabel: 'سنوي / شهري متابعة',
+        kpiName: 'نسبة الالتزام بخطة معايرة أجهزة القياس',
+        formula: '(عدد الأجهزة المعايرة في الموعد ÷ إجمالي الأجهزة المستحقة) × 100',
+        effKpi: 'صفر أجهزة قياس تعمل بشهادة معايرة منتهية',
+        target: 100,
+        targetType: 'min',
+        targetText: '100%',
+        supportsShifts: false
+      },
+      {
+        id: 24,
+        name: 'اجتماع الجودة الاسبوعى',
+        summary: 'عقد اجتماع مراجعة أداء الجودة الأسبوعي لمناقشة مؤشرات الأداء، المشاكل، وخطط التحسين.',
+        assignees: ['manager', 'eslam', 'mohamed', 'ahmed_rabie', 'yasser', 'dr_mohamed'],
+        freq: 'Weekly',
+        freqLabel: 'أسبوعي',
+        kpiName: 'نسبة انعقاد وحضور اجتماعات الجودة الأسبوعية',
+        formula: '(عدد الاجتماعات المنفذة ÷ عدد الاجتماعات المخططة) × 100',
+        effKpi: 'نسبة تنفيذ توصيات وقرارات الاجتماع الأسبوعي',
+        target: 95,
+        targetType: 'min',
+        targetText: '≥ 95%',
+        supportsShifts: false
+      }
+    ];
+
+    // ==================== 2. حالة التطبيق والتخزين ====================
+    const STORAGE_KEY = 'family_trade_quality_kpi_v1';
+    const CLOUD_CONFIG_KEY = 'family_trade_firebase_cfg_v1';
+
+    let appState = {
+      staff: JSON.parse(JSON.stringify(DEFAULT_STAFF)),
+      kpis: JSON.parse(JSON.stringify(DEFAULT_KPIS)),
+      // records[periodKey][kpiId][staffId] = { days: { "1": { day: 'pass'|'fail'|null, night: 'pass'|'fail'|null } }, useManual: false, manualNum: 0, manualDen: 0, effValue: '', notes: '' }
       records: {}
     };
 
-    let currentSession = null;
-    let activeCalendarTaskId = null;
-    let fbDb = null;
+    let currentUser = null;
+    let activeModalKpiId = null;
+    let activeModalStaffId = null;
+    let charts = { staff: null, shift: null, allKpis: null };
+
+    // متغيرات Firebase
+    let db = null;
+    let auth = null;
+    let isCloudConnected = false;
     let isRemoteUpdate = false;
 
-    function showToast(msg) {
-      const el = document.getElementById("toast");
-      el.textContent = msg;
-      el.classList.add("show");
-      setTimeout(() => el.classList.remove("show"), 2600);
-    }
-
-    function saveLocal() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    }
-
-    function loadLocal() {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        try { state = { ...state, ...JSON.parse(raw) }; } catch (e) {}
+    // ==================== 3. التهيئة الأولية ====================
+    function loadLocalState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (parsed.staff && parsed.staff.length) appState.staff = parsed.staff;
+          if (parsed.kpis && parsed.kpis.length) appState.kpis = parsed.kpis;
+          if (parsed.records) appState.records = parsed.records;
+        }
+      } catch (e) {
+        console.error('Error loading local state:', e);
       }
     }
 
-    function getFirebaseConfig() {
-      const saved = localStorage.getItem(FB_CONFIG_KEY);
-      if (saved) {
-        try {
-          const obj = JSON.parse(saved);
-          if (obj && obj.databaseURL && obj.apiKey) return obj;
-        } catch (e) {}
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+        updateSyncIndicator(isCloudConnected ? 'متزامن سحابياً ومحلياً ✓' : 'محفوظ محلياً على الجهاز ✓', isCloudConnected ? 'cloud' : 'local');
+        if (isCloudConnected && db && !isRemoteUpdate) {
+          pushToCloud();
+        }
+      } catch (e) {
+        showToast('حدث خطأ أثناء حفظ البيانات محلياً', 'error');
       }
-      if (DEFAULT_FIREBASE_CONFIG && DEFAULT_FIREBASE_CONFIG.databaseURL && DEFAULT_FIREBASE_CONFIG.apiKey) {
-        return DEFAULT_FIREBASE_CONFIG;
-      }
-      return null;
     }
 
-    function updateSyncBadge(mode, text) {
-      const badge = document.getElementById("syncStatusBadge");
-      badge.className = "sync-pill " + mode;
-      badge.textContent = text;
-    }
+    // ==================== 4. دعم Firebase السحابي (اختياري أو مدمج) ====================
+    async function initCloudSync() {
+      let configObj = null;
+      const appId = typeof __app_id !== 'undefined' ? __app_id : 'family-trade-quality';
 
-    function initFirebaseSync() {
-      const cfg = getFirebaseConfig();
-      if (!cfg || typeof firebase === "undefined") {
-        updateSyncBadge("local", "💾 حفظ محلي");
+      if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+        try { configObj = JSON.parse(__firebase_config); } catch (e) {}
+      } else {
+        const userCfg = localStorage.getItem(CLOUD_CONFIG_KEY);
+        if (userCfg) {
+          try { configObj = JSON.parse(userCfg); } catch (e) {}
+        }
+      }
+
+      if (!configObj || !configObj.apiKey) {
+        updateSyncIndicator('وضع الحفظ المحلي التلقائي (يعمل بدون إنترنت)', 'local');
         return;
       }
+
       try {
-        if (!firebase.apps.length) firebase.initializeApp(cfg);
-        fbDb = firebase.database().ref("family_trade_quality_kpi");
-        updateSyncBadge("live", "🔥 مزامنة لحظية نشطة");
-        fbDb.on("value", (snapshot) => {
-          const remoteVal = snapshot.val();
-          if (remoteVal) {
+        const app = initializeApp(configObj);
+        auth = getAuth(app);
+        db = getFirestore(app);
+
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+
+        const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'quality_system', 'main_state');
+        onSnapshot(docRef, (snap) => {
+          if (snap.exists()) {
+            const data = snap.data();
             isRemoteUpdate = true;
-            state.manager = remoteVal.manager || state.manager;
-            state.members = remoteVal.members || state.members;
-            state.tasks = remoteVal.tasks || state.tasks;
-            state.records = remoteVal.records || state.records;
-            saveLocal();
-            if (currentSession) renderAll();
+            if (data.staff) appState.staff = data.staff;
+            if (data.kpis) appState.kpis = data.kpis;
+            if (data.records) appState.records = data.records;
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            populateLoginUsers();
+            if (currentUser) renderAll();
             isRemoteUpdate = false;
           }
-        }, () => updateSyncBadge("local", "⚠️ خطأ اتصال (محلي)"));
-      } catch (e) {
-        updateSyncBadge("local", "⚠️ تحقق من Config");
+          isCloudConnected = true;
+          updateSyncIndicator('متصل بالسحابة (مزامنة فورية بين الأجهزة)', 'cloud');
+        }, (err) => {
+          console.warn('Firestore snapshot error:', err);
+          updateSyncIndicator('محفوظ محلياً (تعذر الاتصال بالسحابة)', 'local');
+        });
+      } catch (err) {
+        console.warn('Firebase init failed:', err);
+        updateSyncIndicator('محفوظ محلياً على المتصفح', 'local');
       }
     }
 
-    function pushToCloud() {
-      saveLocal();
-      if (fbDb && !isRemoteUpdate) {
-        fbDb.set({
-          manager: state.manager,
-          members: state.members,
-          tasks: state.tasks,
-          records: state.records,
-          updatedAt: new Date().toISOString()
-        }).catch(err => console.error(err));
-      }
-    }
-
-    function saveAndConnectFirebase() {
-      let raw = document.getElementById("firebaseConfigInput").value.trim();
-      if (!raw) return alert("يرجى لصق بيانات firebaseConfig أولاً.");
-      raw = raw.replace(/const\s+firebaseConfig\s*=\s*/i, "").replace(/;\s*$/, "");
-      raw = raw.replace(/([{,]\s*)([a-zA-Z0-9_]+)\s*:/g, '$1"$2":').replace(/'/g, '"');
+    async function pushToCloud() {
+      if (!db || !auth?.currentUser) return;
       try {
-        const parsed = JSON.parse(raw);
-        if (!parsed.apiKey || !parsed.databaseURL) return alert("تأكد من وجود apiKey و databaseURL.");
-        localStorage.setItem(FB_CONFIG_KEY, JSON.stringify(parsed));
-        initFirebaseSync();
-        pushToCloud();
-        showToast("تم تفعيل المزامنة اللحظية مع Firebase!");
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'family-trade-quality';
+        const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'quality_system', 'main_state');
+        await setDoc(docRef, {
+          staff: appState.staff,
+          kpis: appState.kpis,
+          records: appState.records,
+          updatedAt: new Date().toISOString()
+        });
       } catch (e) {
-        alert("تعذر قراءة صيغة Config.");
+        console.warn('Cloud push error:', e);
       }
     }
 
-    function disableFirebaseSync() {
-      localStorage.removeItem(FB_CONFIG_KEY);
-      fbDb = null;
-      updateSyncBadge("local", "💾 حفظ محلي فقط");
-      showToast("تم إيقاف المزامنة السحابية.");
+    function updateSyncIndicator(text, mode) {
+      const dot = document.getElementById('sync-dot');
+      const statusText = document.getElementById('sync-status-text');
+      const headerText = document.getElementById('header-sync-text');
+      const headerPill = document.getElementById('header-sync-pill');
+
+      if (statusText) statusText.textContent = text;
+      if (headerText) headerText.textContent = mode === 'cloud' ? 'متزامن سحابياً' : 'محفوظ تلقائياً';
+
+      if (dot) {
+        dot.className = mode === 'cloud'
+          ? 'w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse'
+          : 'w-2.5 h-2.5 rounded-full bg-blue-500';
+      }
+      if (headerPill) {
+        headerPill.className = mode === 'cloud'
+          ? 'hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200'
+          : 'hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-blue-50 text-blue-700 border border-blue-200';
+      }
     }
 
-    function populateLoginSelect() {
-      const sel = document.getElementById("loginRoleSelect");
-      sel.innerHTML = `<option value='${JSON.stringify({ role: "manager", name: state.manager.name })}'>👔 ${state.manager.name} (إشراف كامل وتقييم)</option>`;
-      state.members.forEach(m => {
-        sel.innerHTML += `<option value='${JSON.stringify({ role: "member", name: m.name })}'>👷 مراقب جودة: ${m.name}</option>`;
-      });
+    // ==================== 5. نظام تسجيل الدخول والصلاحيات ====================
+    function populateLoginUsers() {
+      const select = document.getElementById('login-user-select');
+      if (!select) return;
+      const currentVal = select.value;
+      select.innerHTML = appState.staff.map(u => {
+        const badge = u.role === 'manager' ? '👑 مدير الجودة' : '🛡️ مراقب جودة';
+        return `<option value="${u.id}">${u.name} (${badge})</option>`;
+      }).join('');
+      if (currentVal && appState.staff.some(s => s.id === currentVal)) {
+        select.value = currentVal;
+      }
     }
 
-    function handleLogin() {
-      const selected = JSON.parse(document.getElementById("loginRoleSelect").value);
-      const pin = document.getElementById("loginPinInput").value.trim();
-      if (selected.role === "manager") {
-        if (pin !== String(state.manager.pin)) return alert("رمز الدخول غير صحيح!");
-        currentSession = { role: "manager", name: state.manager.name };
+    document.getElementById('login-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const userId = document.getElementById('login-user-select').value;
+      const pin = document.getElementById('login-pin').value.trim();
+      const errorBox = document.getElementById('login-error');
+
+      const user = appState.staff.find(s => s.id === userId);
+      if (!user) return;
+
+      if (pin !== String(user.pin)) {
+        errorBox.textContent = 'رمز الدخول (PIN) غير صحيح! حاول مرة أخرى.';
+        errorBox.classList.remove('hidden');
+        return;
+      }
+
+      errorBox.classList.add('hidden');
+      currentUser = user;
+      sessionStorage.setItem('ft_logged_user_id', user.id);
+      enterApp();
+    });
+
+    function enterApp() {
+      document.getElementById('login-screen').classList.add('hidden');
+      document.getElementById('app-container').classList.remove('hidden');
+
+      document.getElementById('current-user-name').textContent = currentUser.name;
+      document.getElementById('current-user-avatar').textContent = currentUser.name.charAt(0);
+      document.getElementById('current-user-role').textContent =
+        currentUser.role === 'manager' ? 'صلاحيات مدير الجودة (إشراف كامل)' : 'حساب مراقب جودة (إدخال ومتابعة)';
+
+      const adminBtn = document.getElementById('btn-admin-settings');
+      const staffFilter = document.getElementById('filter-staff');
+
+      // تحديث قائمة الفلتر بالموظفين
+      staffFilter.innerHTML = `<option value="all">جميع أفراد الإدارة</option>` +
+        appState.staff.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
+
+      if (currentUser.role === 'manager') {
+        adminBtn.classList.remove('hidden');
+        adminBtn.classList.add('flex');
+        staffFilter.disabled = false;
+        staffFilter.value = 'all';
       } else {
-        const mem = state.members.find(x => x.name === selected.name);
-        if (!mem || pin !== String(mem.pin)) return alert("رمز الدخول غير صحيح!");
-        currentSession = { role: "member", name: mem.name };
+        adminBtn.classList.add('hidden');
+        adminBtn.classList.remove('flex');
+        // المراقب يرى أنشطته المسندة إليه تلقائياً
+        staffFilter.value = currentUser.id;
+        staffFilter.disabled = true;
       }
-      document.getElementById("loginPinInput").value = "";
-      document.getElementById("loginScreen").classList.add("hidden");
-      document.getElementById("mainWorkspace").classList.remove("hidden");
-      const chip = document.getElementById("currentUserChip");
-      chip.textContent = currentSession.role === "manager" ? `👔 ${currentSession.name}` : `👷 ${currentSession.name}`;
-      chip.classList.remove("hidden");
-      document.getElementById("btnSwitchUser").classList.remove("hidden");
-      const isMgr = currentSession.role === "manager";
-      document.getElementById("tabEmployeesBtn").classList.toggle("hidden", !isMgr);
-      document.getElementById("tabSettingsBtn").classList.toggle("hidden", !isMgr);
-      document.getElementById("ownerFilterGroup").classList.toggle("hidden", !isMgr);
-      if (!document.getElementById("monthSelect").value) {
-        const now = new Date();
-        document.getElementById("monthSelect").value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
-      }
+
       renderAll();
     }
 
-    function logout() {
-      currentSession = null;
-      document.getElementById("mainWorkspace").classList.add("hidden");
-      document.getElementById("loginScreen").classList.remove("hidden");
-      document.getElementById("currentUserChip").classList.add("hidden");
-      document.getElementById("btnSwitchUser").classList.add("hidden");
-      populateLoginSelect();
+    window.logout = function() {
+      currentUser = null;
+      sessionStorage.removeItem('ft_logged_user_id');
+      document.getElementById('login-pin').value = '';
+      document.getElementById('app-container').classList.add('hidden');
+      document.getElementById('login-screen').classList.remove('hidden');
+    };
+
+    window.togglePinVisibility = function() {
+      const input = document.getElementById('login-pin');
+      input.type = input.type === 'password' ? 'text' : 'password';
+    };
+
+    // ==================== 6. الحسابات الرياضية ومؤشرات الأداء ====================
+    function getPeriodKey() {
+      const m = document.getElementById('filter-month').value;
+      const y = document.getElementById('filter-year').value;
+      return `${y}-${String(Number(m) + 1).padStart(2, '0')}`;
     }
 
-    function switchTab(tabId, btn) {
-      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
-      btn.classList.add("active");
-      document.querySelectorAll(".tab-content").forEach(c => c.classList.add("hidden"));
-      document.getElementById(tabId).classList.remove("hidden");
-      if (tabId === "employeesTab") renderEmployees();
-      if (tabId === "settingsTab") renderSettings();
+    function getDaysInSelectedMonth() {
+      const m = Number(document.getElementById('filter-month').value);
+      const y = Number(document.getElementById('filter-year').value);
+      return new Date(y, m + 1, 0).getDate();
     }
 
-    function getDaysInMonth(ym) {
-      const [y, m] = ym.split("-").map(Number);
-      return new Date(y, m, 0).getDate();
+    function getRecord(periodKey, kpiId, staffId) {
+      return appState.records?.[periodKey]?.[kpiId]?.[staffId] || null;
     }
 
-    function getTaskRecord(ym, taskId) {
-      if (!state.records[ym]) state.records[ym] = {};
-      if (!state.records[ym][taskId]) state.records[ym][taskId] = { days: {}, num: "", den: "", notes: "" };
-      return state.records[ym][taskId];
-    }
-
-    function computeTaskAchievement(task, rec, daysCount, shiftFilter) {
-      const numVal = parseFloat(rec.num);
-      const denVal = parseFloat(rec.den);
-      if (!isNaN(numVal) && !isNaN(denVal) && denVal > 0) {
-        return Math.min(100, (numVal / denVal) * 100);
+    // حساب نتيجة نشاط واحد لموظف واحد في الشهر المحدد
+    function calculateEntryStats(kpi, entry, shiftFilter = 'all') {
+      if (!entry) {
+        return { hasData: false, percentage: null, num: 0, den: 0, dayPct: null, nightPct: null };
       }
-      let done = 0, total = 0;
-      const daysObj = rec.days || {};
-      for (let d = 1; d <= daysCount; d++) {
-        const dd = daysObj[String(d)] || {};
-        if (shiftFilter === "day") {
-          total += 1;
-          if (dd.day === "done") done += 1;
-        } else if (shiftFilter === "night") {
-          total += 1;
-          if (dd.night === "done") done += 1;
-        } else {
-          if (dd.day === "done" || dd.day === "missed") { total += 1; if (dd.day === "done") done += 1; }
-          if (dd.night === "done" || dd.night === "missed") { total += 1; if (dd.night === "done") done += 1; }
+
+      // إذا اختار المستخدم إدخال الأرقام الإجمالية يدوياً
+      if (entry.useManual) {
+        const num = Number(entry.manualNum) || 0;
+        const den = Number(entry.manualDen) || 0;
+        if (den <= 0) return { hasData: false, percentage: null, num: 0, den: 0, dayPct: null, nightPct: null };
+        const pct = Math.min(100, Math.round((num / den) * 1000) / 10);
+        return { hasData: true, percentage: pct, num, den, dayPct: null, nightPct: null };
+      }
+
+      // الحساب من التقويم اليومي
+      const days = entry.days || {};
+      let dayPass = 0, dayTotal = 0;
+      let nightPass = 0, nightTotal = 0;
+
+      Object.values(days).forEach(d => {
+        if (d.day === 'pass') { dayPass++; dayTotal++; }
+        else if (d.day === 'fail') { dayTotal++; }
+
+        if (d.night === 'pass') { nightPass++; nightTotal++; }
+        else if (d.night === 'fail') { nightTotal++; }
+      });
+
+      const dayPct = dayTotal > 0 ? Math.round((dayPass / dayTotal) * 1000) / 10 : null;
+      const nightPct = nightTotal > 0 ? Math.round((nightPass / nightTotal) * 1000) / 10 : null;
+
+      let num = 0, den = 0;
+      if (shiftFilter === 'day') {
+        num = dayPass; den = dayTotal;
+      } else if (shiftFilter === 'night') {
+        num = nightPass; den = nightTotal;
+      } else {
+        num = dayPass + nightPass;
+        den = dayTotal + nightTotal;
+      }
+
+      if (den === 0) {
+        return { hasData: false, percentage: null, num: 0, den: 0, dayPct, nightPct };
+      }
+
+      const pct = Math.round((num / den) * 1000) / 10;
+      return { hasData: true, percentage: pct, num, den, dayPct, nightPct };
+    }
+
+    // حساب أداء النشاط الإجمالي عبر جميع المسؤولين المعنيين
+    function calculateKpiOverall(kpi, periodKey, staffFilter = 'all', shiftFilter = 'all') {
+      const targetAssignees = staffFilter === 'all'
+        ? kpi.assignees
+        : kpi.assignees.filter(id => id === staffFilter);
+
+      let totalNum = 0;
+      let totalDen = 0;
+      let scores = [];
+      let dayScores = [];
+      let nightScores = [];
+      let latestEff = '';
+      let latestNotes = '';
+
+      targetAssignees.forEach(sId => {
+        const rec = getRecord(periodKey, kpi.id, sId);
+        const stats = calculateEntryStats(kpi, rec, shiftFilter);
+        if (stats.hasData) {
+          scores.push(stats.percentage);
+          totalNum += stats.num;
+          totalDen += stats.den;
         }
+        if (stats.dayPct !== null) dayScores.push(stats.dayPct);
+        if (stats.nightPct !== null) nightScores.push(stats.nightPct);
+        if (rec?.effValue) latestEff = rec.effValue;
+        if (rec?.notes) latestNotes = rec.notes;
+      });
+
+      if (scores.length === 0) {
+        return { hasData: false, percentage: null, num: 0, den: 0, dayPct: null, nightPct: null, eff: latestEff, notes: latestNotes };
       }
-      return total === 0 ? null : (done / total) * 100;
+
+      const avgPct = Math.round((scores.reduce((a, b) => a + b, 0) / scores.length) * 10) / 10;
+      const avgDay = dayScores.length ? Math.round((dayScores.reduce((a, b) => a + b, 0) / dayScores.length) * 10) / 10 : null;
+      const avgNight = nightScores.length ? Math.round((nightScores.reduce((a, b) => a + b, 0) / nightScores.length) * 10) / 10 : null;
+
+      return {
+        hasData: true,
+        percentage: avgPct,
+        num: totalNum,
+        den: totalDen,
+        dayPct: avgDay,
+        nightPct: avgNight,
+        eff: latestEff,
+        notes: latestNotes
+      };
     }
 
-    function openCalendarModal(taskId) {
-      activeCalendarTaskId = taskId;
-      const ym = document.getElementById("monthSelect").value;
-      const daysCount = getDaysInMonth(ym);
-      const task = state.tasks.find(t => t.id === taskId);
-      const rec = getTaskRecord(ym, taskId);
-      document.getElementById("modalTaskTitle").textContent = `📅 تقويم (${daysCount} يوم) — ${task.name} (${ym})`;
-      let html = `
-        <div style="background:#f8fafc; padding:10px; border-radius:8px; margin-bottom:12px; font-size:12.5px;">
-          <strong>KPI:</strong> ${task.kpi} | <strong>الحساب:</strong> ${task.calc} | <strong>الهدف:</strong> ${task.targetText}
-        </div>
-        <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:12px;">
-          <div style="flex:1; min-width:130px;"><label style="font-size:12px; font-weight:700;">البسط</label><input type="number" id="modalNum" class="form-control" value="${rec.num ?? ""}" /></div>
-          <div style="flex:1; min-width:130px;"><label style="font-size:12px; font-weight:700;">المقام</label><input type="number" id="modalDen" class="form-control" value="${rec.den ?? ""}" /></div>
-          <div style="flex:2; min-width:180px;"><label style="font-size:12px; font-weight:700;">ملاحظات</label><input type="text" id="modalNotes" class="form-control" value="${rec.notes ?? ""}" /></div>
-        </div>
-        <div class="cal-grid">
-      `;
+    // حساب تقييم فرد واحد بالمتوسط الحسابي المتساوي لجميع بنوده
+    function calculateStaffScore(staffId, periodKey) {
+      const assignedKpis = appState.kpis.filter(k => k.assignees.includes(staffId));
+      let completedScores = [];
+      let achievedCount = 0;
+      let belowCount = 0;
+      let dayScores = [];
+      let nightScores = [];
+
+      assignedKpis.forEach(kpi => {
+        const rec = getRecord(periodKey, kpi.id, staffId);
+        const stats = calculateEntryStats(kpi, rec, 'all');
+        if (stats.hasData) {
+          completedScores.push(stats.percentage);
+          if (stats.percentage >= kpi.target) achievedCount++;
+          else belowCount++;
+        }
+        if (stats.dayPct !== null) dayScores.push(stats.dayPct);
+        if (stats.nightPct !== null) nightScores.push(stats.nightPct);
+      });
+
+      const finalScore = completedScores.length > 0
+        ? Math.round((completedScores.reduce((a, b) => a + b, 0) / completedScores.length) * 10) / 10
+        : null;
+
+      const avgDay = dayScores.length > 0
+        ? Math.round((dayScores.reduce((a, b) => a + b, 0) / dayScores.length) * 10) / 10
+        : null;
+
+      const avgNight = nightScores.length > 0
+        ? Math.round((nightScores.reduce((a, b) => a + b, 0) / nightScores.length) * 10) / 10
+        : null;
+
+      return {
+        totalAssigned: assignedKpis.length,
+        recordedCount: completedScores.length,
+        achievedCount,
+        belowCount,
+        finalScore,
+        avgDay,
+        avgNight
+      };
+    }
+
+    // ==================== 7. عرض الواجهة وتحديث البيانات ====================
+    window.onPeriodChange = function() {
+      renderAll();
+    };
+
+    window.renderAll = function() {
+      const periodKey = getPeriodKey();
+      const staffFilter = document.getElementById('filter-staff').value;
+      const shiftFilter = document.getElementById('filter-shift').value;
+      const freqFilter = document.getElementById('filter-freq').value;
+      const searchQuery = document.getElementById('filter-search').value.trim().toLowerCase();
+
+      // تحديث ترويسة الطباعة
+      const monthNames = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+      const mIdx = Number(document.getElementById('filter-month').value);
+      const yr = document.getElementById('filter-year').value;
+      document.getElementById('print-period-label').textContent = `الفترة: شهر ${monthNames[mIdx]} ${yr}`;
+      document.getElementById('print-date-label').textContent = `تاريخ الطباعة: ${new Date().toLocaleDateString('ar-EG')}`;
+
+      // تصفية البنود
+      const filteredKpis = appState.kpis.filter(kpi => {
+        if (staffFilter !== 'all' && !kpi.assignees.includes(staffFilter)) return false;
+        if (freqFilter !== 'all' && kpi.freq !== freqFilter) return false;
+        if (searchQuery && !kpi.name.toLowerCase().includes(searchQuery) && !kpi.summary.toLowerCase().includes(searchQuery)) return false;
+        return true;
+      });
+
+      renderTopSummaryCards(periodKey, staffFilter, shiftFilter);
+      renderActivitiesList(filteredKpis, periodKey, staffFilter, shiftFilter);
+      renderStaffScorecards(periodKey);
+      renderCharts(periodKey);
+      lucide.createIcons();
+    };
+
+    function renderTopSummaryCards(periodKey, staffFilter, shiftFilter) {
+      let allScores = [];
+      let achieved = 0;
+      let below = 0;
+      let dayArr = [];
+      let nightArr = [];
+
+      const relevantKpis = staffFilter === 'all'
+        ? appState.kpis
+        : appState.kpis.filter(k => k.assignees.includes(staffFilter));
+
+      relevantKpis.forEach(kpi => {
+        const res = calculateKpiOverall(kpi, periodKey, staffFilter, shiftFilter);
+        if (res.hasData) {
+          allScores.push(res.percentage);
+          if (res.percentage >= kpi.target) achieved++;
+          else below++;
+        }
+        if (res.dayPct !== null) dayArr.push(res.dayPct);
+        if (res.nightPct !== null) nightArr.push(res.nightPct);
+      });
+
+      const overallAvg = allScores.length
+        ? Math.round((allScores.reduce((a, b) => a + b, 0) / allScores.length) * 10) / 10
+        : 0;
+
+      const dayAvg = dayArr.length ? Math.round((dayArr.reduce((a, b) => a + b, 0) / dayArr.length) * 10) / 10 : 0;
+      const nightAvg = nightArr.length ? Math.round((nightArr.reduce((a, b) => a + b, 0) / nightArr.length) * 10) / 10 : 0;
+
+      document.getElementById('stat-overall-kpi').textContent = `${overallAvg}%`;
+      document.getElementById('stat-overall-sub').textContent = `تم تسجيل ${allScores.length} من ${relevantKpis.length} بند`;
+      document.getElementById('stat-achieved-count').textContent = `${achieved} / ${relevantKpis.length}`;
+      document.getElementById('stat-below-target').textContent = `${below} بند دون المستهدف`;
+      document.getElementById('stat-day-shift').textContent = `☀️ ${dayAvg}%`;
+      document.getElementById('stat-night-shift').textContent = `🌙 ${nightAvg}%`;
+
+      // أفضل موظف أداءً (من بين المراقبين)
+      const inspectors = appState.staff.filter(s => s.role !== 'manager');
+      let bestStaff = null;
+      let bestScore = -1;
+
+      inspectors.forEach(s => {
+        const st = calculateStaffScore(s.id, periodKey);
+        if (st.finalScore !== null && st.finalScore > bestScore) {
+          bestScore = st.finalScore;
+          bestStaff = s;
+        }
+      });
+
+      if (bestStaff) {
+        document.getElementById('stat-top-performer').textContent = bestStaff.name;
+        document.getElementById('stat-top-score').textContent = `متوسط الأداء: ${bestScore}%`;
+      } else {
+        document.getElementById('stat-top-performer').textContent = '—';
+        document.getElementById('stat-top-score').textContent = 'في انتظار تسجيل البيانات';
+      }
+    }
+
+    function renderActivitiesList(kpis, periodKey, staffFilter, shiftFilter) {
+      const container = document.getElementById('activities-list');
+      if (kpis.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white rounded-2xl p-10 text-center border border-slate-200">
+            <p class="text-slate-500 font-bold">لا توجد بنود مطابقة لخيارات التصفية الحالية.</p>
+          </div>`;
+        return;
+      }
+
+      container.innerHTML = kpis.map(kpi => {
+        const res = calculateKpiOverall(kpi, periodKey, staffFilter, shiftFilter);
+        const assigneeNames = kpi.assignees.map(id => {
+          const st = appState.staff.find(s => s.id === id);
+          return st ? st.name : id;
+        });
+
+        // تحديد لون الحالة
+        let statusBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-500">لم يُسجّل بعد</span>`;
+        let progressColor = 'bg-slate-300';
+        let scoreColor = 'text-slate-400';
+
+        if (res.hasData) {
+          if (res.percentage >= kpi.target) {
+            statusBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">✓ محقق للهدف</span>`;
+            progressColor = 'bg-emerald-500';
+            scoreColor = 'text-emerald-600';
+          } else if (res.percentage >= kpi.target - 5) {
+            statusBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800">⚠ قريب من الهدف</span>`;
+            progressColor = 'bg-amber-500';
+            scoreColor = 'text-amber-600';
+          } else {
+            statusBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-red-100 text-red-800">✕ دون الهدف</span>`;
+            progressColor = 'bg-red-500';
+            scoreColor = 'text-red-600';
+          }
+        }
+
+        const pctVal = res.hasData ? res.percentage : 0;
+
+        return `
+          <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 hover:border-emerald-300 transition print-card">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              
+              <!-- تفاصيل النشاط -->
+              <div class="space-y-1.5 flex-1">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="w-7 h-7 rounded-lg bg-slate-800 text-white text-xs font-extrabold flex items-center justify-center">${kpi.id}</span>
+                  <h3 class="text-base font-extrabold text-slate-800">${kpi.name}</h3>
+                  <span class="px-2.5 py-0.5 rounded-lg bg-blue-50 text-blue-700 text-xs font-bold">${kpi.freqLabel} (${kpi.freq})</span>
+                  <span class="px-2.5 py-0.5 rounded-lg bg-purple-50 text-purple-700 text-xs font-bold">الهدف: ${kpi.targetText}</span>
+                  ${statusBadge}
+                </div>
+
+                <p class="text-xs text-slate-600 leading-relaxed">${kpi.summary}</p>
+
+                <div class="flex flex-wrap items-center gap-x-4 gap-y-1 pt-1 text-[11px]">
+                  <span class="text-slate-500"><strong>المسؤول:</strong> <span class="text-slate-800 font-bold">${assigneeNames.join(' ، ')}</span></span>
+                  <span class="text-slate-500"><strong>المؤشر:</strong> <span class="text-slate-700">${kpi.kpiName}</span></span>
+                  <span class="text-slate-500"><strong>الفعالية:</strong> <span class="text-emerald-700 font-semibold">${res.eff || kpi.effKpi}</span></span>
+                </div>
+
+                ${res.notes ? `<p class="text-[11px] bg-amber-50 text-amber-900 px-2.5 py-1 rounded-lg border border-amber-200 inline-block mt-1"><strong>ملاحظة:</strong> ${res.notes}</p>` : ''}
+              </div>
+
+              <!-- الأرقام وشريط التقدم وزر الإدخال -->
+              <div class="flex flex-row lg:flex-col items-center lg:items-end justify-between gap-3 border-t lg:border-t-0 pt-3 lg:pt-0 border-slate-100 shrink-0 min-w-[210px]">
+                <div class="text-right lg:text-left">
+                  <div class="flex items-baseline gap-2 lg:justify-end">
+                    <span class="text-2xl font-extrabold ${scoreColor}">${res.hasData ? res.percentage + '%' : '—'}</span>
+                    <span class="text-xs font-bold text-slate-400">${res.hasData ? `(${res.num} / ${res.den})` : ''}</span>
+                  </div>
+                  ${(res.dayPct !== null || res.nightPct !== null) ? `
+                    <div class="flex items-center gap-2 text-[11px] font-bold mt-0.5 lg:justify-end">
+                      ${res.dayPct !== null ? `<span class="text-amber-600">☀️ نهاري: ${res.dayPct}%</span>` : ''}
+                      ${res.nightPct !== null ? `<span class="text-indigo-600">🌙 ليلي: ${res.nightPct}%</span>` : ''}
+                    </div>
+                  ` : ''}
+                </div>
+
+                <div class="w-32 sm:w-44 bg-slate-100 h-2 rounded-full overflow-hidden hidden sm:block">
+                  <div class="${progressColor} h-full rounded-full transition-all duration-500" style="width: ${Math.min(100, pctVal)}%"></div>
+                </div>
+
+                <button onclick="openCalendarModal(${kpi.id})" class="no-print px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm flex items-center gap-1.5 transition">
+                  <i data-lucide="calendar-plus" class="w-4 h-4"></i>
+                  <span>تسجيل / تقويم 30 يوم</span>
+                </button>
+              </div>
+
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderStaffScorecards(periodKey) {
+      const container = document.getElementById('staff-cards-grid');
+      const staffToShow = currentUser.role === 'manager'
+        ? appState.staff
+        : appState.staff.filter(s => s.id === currentUser.id);
+
+      container.innerHTML = staffToShow.map(member => {
+        const stats = calculateStaffScore(member.id, periodKey);
+        const score = stats.finalScore;
+
+        let gradeLabel = 'في انتظار التسجيل';
+        let gradeClass = 'bg-slate-100 text-slate-600';
+        let ringColor = 'text-slate-400';
+
+        if (score !== null) {
+          if (score >= 95) {
+            gradeLabel = 'ممتاز (متميز)';
+            gradeClass = 'bg-emerald-100 text-emerald-800';
+            ringColor = 'text-emerald-600';
+          } else if (score >= 85) {
+            gradeLabel = 'جيد جداً';
+            gradeClass = 'bg-blue-100 text-blue-800';
+            ringColor = 'text-blue-600';
+          } else if (score >= 75) {
+            gradeLabel = 'جيد (يحتاج متابعة)';
+            gradeClass = 'bg-amber-100 text-amber-800';
+            ringColor = 'text-amber-600';
+          } else {
+            gradeLabel = 'دون المستهدف';
+            gradeClass = 'bg-red-100 text-red-800';
+            ringColor = 'text-red-600';
+          }
+        }
+
+        // البنود المسندة لهذا الفرد
+        const memberKpis = appState.kpis.filter(k => k.assignees.includes(member.id));
+
+        return `
+          <div class="bg-slate-50 rounded-2xl p-5 border border-slate-200 flex flex-col justify-between space-y-4 print-card">
+            <div>
+              <div class="flex items-start justify-between gap-2">
+                <div class="flex items-center gap-3">
+                  <div class="w-11 h-11 rounded-2xl bg-emerald-700 text-white font-extrabold text-base flex items-center justify-center shadow-sm">
+                    ${member.name.charAt(0)}
+                  </div>
+                  <div>
+                    <h3 class="text-base font-extrabold text-slate-800">${member.name}</h3>
+                    <p class="text-xs text-slate-500">${member.title}</p>
+                  </div>
+                </div>
+                <span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${gradeClass}">${gradeLabel}</span>
+              </div>
+
+              <!-- الدرجة النهائية -->
+              <div class="mt-4 bg-white rounded-2xl p-4 border border-slate-200 flex items-center justify-between">
+                <div>
+                  <span class="text-xs font-bold text-slate-500 block">التقييم الشهري (المتوسط المتساوي)</span>
+                  <span class="text-3xl font-extrabold ${ringColor}">${score !== null ? score + '%' : '—'}</span>
+                </div>
+                <div class="text-left text-xs space-y-1">
+                  <p class="text-slate-600">المسند: <strong>${stats.totalAssigned}</strong> بند</p>
+                  <p class="text-emerald-700">محقق الهدف: <strong>${stats.achievedCount}</strong></p>
+                  <p class="text-red-600">دون الهدف: <strong>${stats.belowCount}</strong></p>
+                </div>
+              </div>
+
+              <!-- أداء الشفتات للموظف -->
+              <div class="grid grid-cols-2 gap-2 mt-3 text-xs">
+                <div class="bg-white rounded-xl p-2.5 border border-slate-200 flex items-center justify-between">
+                  <span class="font-bold text-slate-600">☀️ النهاري</span>
+                  <span class="font-extrabold text-amber-600">${stats.avgDay !== null ? stats.avgDay + '%' : '—'}</span>
+                </div>
+                <div class="bg-white rounded-xl p-2.5 border border-slate-200 flex items-center justify-between">
+                  <span class="font-bold text-slate-600">🌙 الليلي</span>
+                  <span class="font-extrabold text-indigo-600">${stats.avgNight !== null ? stats.avgNight + '%' : '—'}</span>
+                </div>
+              </div>
+
+              <!-- قائمة مختصرة ببنوده -->
+              <div class="mt-4">
+                <p class="text-xs font-extrabold text-slate-700 mb-2">تفصيل البنود المسندة (${memberKpis.length}):</p>
+                <div class="space-y-1.5 max-h-44 overflow-y-auto pr-1">
+                  ${memberKpis.map(k => {
+                    const rec = getRecord(periodKey, k.id, member.id);
+                    const st = calculateEntryStats(k, rec, 'all');
+                    const badge = !st.hasData
+                      ? `<span class="text-slate-400 font-semibold">غير مسجل</span>`
+                      : st.percentage >= k.target
+                        ? `<span class="text-emerald-600 font-extrabold">${st.percentage}% ✓</span>`
+                        : `<span class="text-red-600 font-extrabold">${st.percentage}% ✕</span>`;
+                    return `
+                      <div class="flex items-center justify-between bg-white px-2.5 py-1.5 rounded-lg border border-slate-100 text-[11px]">
+                        <span class="font-semibold text-slate-700 truncate max-w-[170px]">${k.id}. ${k.name}</span>
+                        ${badge}
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+            </div>
+
+            ${currentUser.role === 'manager' ? `
+              <button onclick="filterBySpecificStaff('${member.id}')" class="no-print w-full py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold transition">
+                مراجعة أنشطة ${member.name}
+              </button>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    window.filterBySpecificStaff = function(staffId) {
+      document.getElementById('filter-staff').value = staffId;
+      switchTab('activities');
+      renderAll();
+    };
+
+    // ==================== 8. الرسوم البيانية (Chart.js) ====================
+    function renderCharts(periodKey) {
+      if (typeof Chart === 'undefined') return;
+
+      // 1. رسم مقارنة الموظفين
+      const inspectors = appState.staff.filter(s => s.role !== 'manager');
+      const staffNames = inspectors.map(s => s.name);
+      const staffScores = inspectors.map(s => calculateStaffScore(s.id, periodKey).finalScore || 0);
+
+      const ctx1 = document.getElementById('staffComparisonChart');
+      if (ctx1) {
+        if (charts.staff) charts.staff.destroy();
+        charts.staff = new Chart(ctx1, {
+          type: 'bar',
+          data: {
+            labels: staffNames,
+            datasets: [{
+              label: 'متوسط الأداء الشهري (%)',
+              data: staffScores,
+              backgroundColor: ['#16a34a', '#2563eb', '#7c3aed', '#d97706', '#0d9488'],
+              borderRadius: 8
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: { y: { beginAtZero: true, max: 100 } },
+            plugins: { legend: { display: false } }
+          }
+        });
+      }
+
+      // 2. مقارنة الشفت النهاري والليلي
+      const dayScores = inspectors.map(s => calculateStaffScore(s.id, periodKey).avgDay || 0);
+      const nightScores = inspectors.map(s => calculateStaffScore(s.id, periodKey).avgNight || 0);
+
+      const ctx2 = document.getElementById('shiftComparisonChart');
+      if (ctx2) {
+        if (charts.shift) charts.shift.destroy();
+        charts.shift = new Chart(ctx2, {
+          type: 'bar',
+          data: {
+            labels: staffNames,
+            datasets: [
+              { label: 'الشفت النهاري ☀️', data: dayScores, backgroundColor: '#f59e0b', borderRadius: 6 },
+              { label: 'الشفت الليلي 🌙', data: nightScores, backgroundColor: '#4f46e5', borderRadius: 6 }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: { y: { beginAtZero: true, max: 100 } }
+          }
+        });
+      }
+
+      // 3. جميع البنود الـ 24
+      const kpiLabels = appState.kpis.map(k => `${k.id}. ${k.name}`);
+      const kpiActuals = appState.kpis.map(k => calculateKpiOverall(k, periodKey).percentage || 0);
+      const kpiTargets = appState.kpis.map(k => k.target);
+
+      const ctx3 = document.getElementById('allKpisChart');
+      if (ctx3) {
+        if (charts.allKpis) charts.allKpis.destroy();
+        charts.allKpis = new Chart(ctx3, {
+          type: 'bar',
+          data: {
+            labels: kpiLabels,
+            datasets: [
+              {
+                label: 'المحقق الفعلي (%)',
+                data: kpiActuals,
+                backgroundColor: '#16a34a',
+                borderRadius: 5,
+                order: 2
+              },
+              {
+                label: 'المستهدف (%)',
+                data: kpiTargets,
+                type: 'line',
+                borderColor: '#dc2626',
+                borderWidth: 2,
+                pointRadius: 3,
+                fill: false,
+                order: 1
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: { y: { beginAtZero: true, max: 105 } }
+          }
+        });
+      }
+    }
+
+    // ==================== 9. نافذة التقويم اليومي (30/31 يوم + الشفتين) ====================
+    let tempModalData = {
+      days: {},
+      useManual: false,
+      manualNum: 0,
+      manualDen: 0,
+      effValue: '',
+      notes: ''
+    };
+
+    window.openCalendarModal = function(kpiId) {
+      const kpi = appState.kpis.find(k => k.id === kpiId);
+      if (!kpi) return;
+
+      activeModalKpiId = kpiId;
+      document.getElementById('modal-kpi-badge').textContent = `بند #${kpi.id}`;
+      document.getElementById('modal-freq-badge').textContent = `${kpi.freqLabel} (${kpi.freq})`;
+      document.getElementById('modal-target-badge').textContent = `الهدف: ${kpi.targetText}`;
+      document.getElementById('modal-kpi-title').textContent = kpi.name;
+      document.getElementById('modal-kpi-summary').textContent = kpi.summary;
+      document.getElementById('modal-formula-box').textContent = kpi.formula;
+      document.getElementById('modal-eff-label').textContent = kpi.effKpi;
+
+      // تحديد الموظفين المتاحين للتسجيل في هذا البند
+      const staffSelect = document.getElementById('modal-staff-select');
+      let allowedStaff = kpi.assignees.map(id => appState.staff.find(s => s.id === id)).filter(Boolean);
+      if (allowedStaff.length === 0) allowedStaff = appState.staff;
+
+      staffSelect.innerHTML = allowedStaff.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
+
+      if (currentUser.role !== 'manager' && allowedStaff.some(s => s.id === currentUser.id)) {
+        staffSelect.value = currentUser.id;
+        staffSelect.disabled = true;
+      } else {
+        staffSelect.disabled = false;
+      }
+
+      loadModalDataForSelectedStaff();
+      document.getElementById('calendar-modal').classList.remove('hidden');
+      lucide.createIcons();
+    };
+
+    window.loadModalDataForSelectedStaff = function() {
+      const periodKey = getPeriodKey();
+      activeModalStaffId = document.getElementById('modal-staff-select').value;
+      const existing = getRecord(periodKey, activeModalKpiId, activeModalStaffId);
+
+      tempModalData = existing
+        ? JSON.parse(JSON.stringify(existing))
+        : { days: {}, useManual: false, manualNum: 0, manualDen: 0, effValue: '', notes: '' };
+
+      document.getElementById('modal-use-manual-totals').checked = !!tempModalData.useManual;
+      document.getElementById('modal-manual-num').value = tempModalData.manualNum || '';
+      document.getElementById('modal-manual-den').value = tempModalData.manualDen || '';
+      document.getElementById('modal-eff-value').value = tempModalData.effValue || '';
+      document.getElementById('modal-notes').value = tempModalData.notes || '';
+
+      toggleManualTotals();
+      renderModalCalendarGrid();
+      recalcModalPreview();
+    };
+
+    function renderModalCalendarGrid() {
+      const daysCount = getDaysInSelectedMonth();
+      document.getElementById('modal-days-count-label').textContent = `${daysCount} يوم في الشهر`;
+      const grid = document.getElementById('modal-calendar-grid');
+
+      let html = '';
       for (let d = 1; d <= daysCount; d++) {
-        const dObj = (rec.days && rec.days[String(d)]) || { day: "", night: "" };
-        const dc = dObj.day === "done" ? "done" : (dObj.day === "missed" ? "missed" : "");
-        const nc = dObj.night === "done" ? "done" : (dObj.night === "missed" ? "missed" : "");
+        const dayObj = tempModalData.days[d] || { day: null, night: null };
+        const dayBtnStyle = getShiftButtonStyle(dayObj.day, 'day');
+        const nightBtnStyle = getShiftButtonStyle(dayObj.night, 'night');
+
         html += `
-          <div class="day-box">
-            <div class="day-num">يوم ${d}</div>
-            <div class="shift-row"><button type="button" class="shift-btn ${dc}" id="btn-d-${d}" onclick="cycleShift(${d}, 'day')">${dObj.day === "done" ? "☀️ ✓" : (dObj.day === "missed" ? "☀️ ✕" : "☀️ نهاري")}</button></div>
-            <div class="shift-row"><button type="button" class="shift-btn ${nc}" id="btn-n-${d}" onclick="cycleShift(${d}, 'night')">${dObj.night === "done" ? "🌙 ✓" : (dObj.night === "missed" ? "🌙 ✕" : "🌙 ليلي")}</button></div>
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-2 flex flex-col gap-1.5">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-1">
+              <span class="text-xs font-extrabold text-slate-700">يوم ${d}</span>
+              <span class="text-[10px] text-slate-400">الشفت</span>
+            </div>
+            <button type="button" onclick="cycleDayShift(${d}, 'day')" class="${dayBtnStyle.cls} w-full py-1 px-2 rounded-lg text-[11px] font-bold flex items-center justify-between transition">
+              <span>☀️ نهاري</span>
+              <span>${dayBtnStyle.icon}</span>
+            </button>
+            <button type="button" onclick="cycleDayShift(${d}, 'night')" class="${nightBtnStyle.cls} w-full py-1 px-2 rounded-lg text-[11px] font-bold flex items-center justify-between transition">
+              <span>🌙 ليلي</span>
+              <span>${nightBtnStyle.icon}</span>
+            </button>
           </div>
         `;
       }
-      html += `</div><div style="margin-top:16px; display:flex; justify-content:flex-end; gap:8px;">
-        <button class="btn btn-light" onclick="closeCalendarModal()">إلغاء</button>
-        <button class="btn btn-success" onclick="saveCalendarModal()">💾 حفظ ومزامنة</button>
-      </div>`;
-      document.getElementById("modalTaskBody").innerHTML = html;
-      document.getElementById("calendarModal").classList.add("open");
+      grid.innerHTML = html;
     }
 
-    function cycleShift(dayNum, shiftType) {
-      const ym = document.getElementById("monthSelect").value;
-      const rec = getTaskRecord(ym, activeCalendarTaskId);
-      if (!rec.days[String(dayNum)]) rec.days[String(dayNum)] = { day: "", night: "" };
-      const cur = rec.days[String(dayNum)][shiftType] || "";
-      const next = cur === "" ? "done" : (cur === "done" ? "missed" : "");
-      rec.days[String(dayNum)][shiftType] = next;
-      const btn = document.getElementById(shiftType === "day" ? `btn-d-${dayNum}` : `btn-n-${dayNum}`);
-      btn.className = "shift-btn " + (next === "done" ? "done" : (next === "missed" ? "missed" : ""));
-      const icon = shiftType === "day" ? "☀️" : "🌙";
-      btn.textContent = next === "done" ? `${icon} ✓` : (next === "missed" ? `${icon} ✕` : (shiftType === "day" ? "☀️ نهاري" : "🌙 ليلي"));
+    function getShiftButtonStyle(state, shiftType) {
+      if (state === 'pass') {
+        return { cls: 'bg-emerald-600 text-white shadow-sm', icon: '✓ تم' };
+      }
+      if (state === 'fail') {
+        return { cls: 'bg-red-600 text-white shadow-sm', icon: '✕ لم يتم' };
+      }
+      return {
+        cls: shiftType === 'day'
+          ? 'bg-white hover:bg-amber-50 text-slate-600 border border-slate-200'
+          : 'bg-white hover:bg-indigo-50 text-slate-600 border border-slate-200',
+        icon: '—'
+      };
     }
 
-    function saveCalendarModal() {
-      const ym = document.getElementById("monthSelect").value;
-      const rec = getTaskRecord(ym, activeCalendarTaskId);
-      rec.num = document.getElementById("modalNum").value.trim();
-      rec.den = document.getElementById("modalDen").value.trim();
-      rec.notes = document.getElementById("modalNotes").value.trim();
-      pushToCloud();
+    window.cycleDayShift = function(dayNum, shift) {
+      if (!tempModalData.days[dayNum]) {
+        tempModalData.days[dayNum] = { day: null, night: null };
+      }
+      const cur = tempModalData.days[dayNum][shift];
+      // التبديل بين: غير مسجل -> تم (pass) -> لم يتم (fail) -> غير مسجل
+      if (!cur) tempModalData.days[dayNum][shift] = 'pass';
+      else if (cur === 'pass') tempModalData.days[dayNum][shift] = 'fail';
+      else tempModalData.days[dayNum][shift] = null;
+
+      renderModalCalendarGrid();
+      recalcModalPreview();
+    };
+
+    window.bulkFillDays = function(shift, status) {
+      const daysCount = getDaysInSelectedMonth();
+      for (let d = 1; d <= daysCount; d++) {
+        if (!tempModalData.days[d]) tempModalData.days[d] = { day: null, night: null };
+        tempModalData.days[d][shift] = status;
+      }
+      renderModalCalendarGrid();
+      recalcModalPreview();
+    };
+
+    window.clearMonthCalendar = function() {
+      tempModalData.days = {};
+      renderModalCalendarGrid();
+      recalcModalPreview();
+    };
+
+    window.toggleManualTotals = function() {
+      const checked = document.getElementById('modal-use-manual-totals').checked;
+      tempModalData.useManual = checked;
+      const box = document.getElementById('manual-totals-box');
+      if (checked) {
+        box.classList.remove('opacity-50', 'pointer-events-none');
+      } else {
+        box.classList.add('opacity-50', 'pointer-events-none');
+      }
+      recalcModalPreview();
+    };
+
+    window.recalcModalPreview = function() {
+      const kpi = appState.kpis.find(k => k.id === activeModalKpiId);
+      tempModalData.manualNum = Number(document.getElementById('modal-manual-num').value) || 0;
+      tempModalData.manualDen = Number(document.getElementById('modal-manual-den').value) || 0;
+
+      const stats = calculateEntryStats(kpi, tempModalData, 'all');
+      const scoreEl = document.getElementById('modal-live-score');
+      const countEl = document.getElementById('modal-live-counts');
+
+      if (!stats.hasData) {
+        scoreEl.textContent = '0%';
+        scoreEl.className = 'text-xl font-extrabold text-slate-400';
+        countEl.textContent = '0 / 0';
+      } else {
+        scoreEl.textContent = `${stats.percentage}%`;
+        scoreEl.className = stats.percentage >= kpi.target
+          ? 'text-xl font-extrabold text-emerald-600'
+          : 'text-xl font-extrabold text-red-600';
+        countEl.textContent = `${stats.num} / ${stats.den}`;
+      }
+    };
+
+    window.saveModalEntry = function() {
+      const periodKey = getPeriodKey();
+      tempModalData.effValue = document.getElementById('modal-eff-value').value.trim();
+      tempModalData.notes = document.getElementById('modal-notes').value.trim();
+
+      if (!appState.records[periodKey]) appState.records[periodKey] = {};
+      if (!appState.records[periodKey][activeModalKpiId]) appState.records[periodKey][activeModalKpiId] = {};
+
+      appState.records[periodKey][activeModalKpiId][activeModalStaffId] = JSON.parse(JSON.stringify(tempModalData));
+
+      saveState();
       closeCalendarModal();
       renderAll();
-      showToast("تم الحفظ والمزامنة!");
-    }
+      showToast('تم حفظ بيانات النشاط وتحديث مؤشر الأداء بنجاح ✓', 'success');
+    };
 
-    function closeCalendarModal() {
-      document.getElementById("calendarModal").classList.remove("open");
-      activeCalendarTaskId = null;
-    }
+    window.closeCalendarModal = function() {
+      document.getElementById('calendar-modal').classList.add('hidden');
+    };
 
-    function quickQtyChange(taskId, field, val) {
-      const ym = document.getElementById("monthSelect").value;
-      const rec = getTaskRecord(ym, taskId);
-      rec[field] = val;
-      pushToCloud();
-      renderAll();
-    }
+    // ==================== 10. لوحة إعدادات مدير الجودة (Admin Panel) ====================
+    window.openAdminModal = function() {
+      if (currentUser?.role !== 'manager') return;
+      renderAdminStaffTable();
+      renderAdminKpisList();
+      document.getElementById('admin-modal').classList.remove('hidden');
+      lucide.createIcons();
+    };
 
-    function populateOwnerFilter() {
-      const sel = document.getElementById("ownerFilter");
-      const cur = sel.value;
-      sel.innerHTML = `<option value="ALL">كل الأفراد</option>`;
-      state.members.forEach(m => { sel.innerHTML += `<option value="${m.name}">${m.name}</option>`; });
-      if ([...sel.options].some(o => o.value === cur)) sel.value = cur;
-    }
+    window.closeAdminModal = function() {
+      document.getElementById('admin-modal').classList.add('hidden');
+      populateLoginUsers();
+      enterApp();
+    };
 
-    function getFilteredTasks() {
-      const ownerF = currentSession.role === "member" ? currentSession.name : document.getElementById("ownerFilter").value;
-      const freqF = document.getElementById("freqFilter").value;
-      return state.tasks.filter(t => {
-        const mOwner = ownerF === "ALL" || (t.owners && t.owners.includes(ownerF));
-        let mFreq = true;
-        if (freqF !== "ALL") {
-          mFreq = freqF === "حسب الخطة" ? (t.freq.includes("خطة") || t.freq.includes("سنو")) : (t.freq.includes(freqF) || (freqF === "يومى" && t.freq.includes("يومي")));
-        }
-        return mOwner && mFreq;
-      });
-    }
+    window.switchAdminSubTab = function(sub) {
+      const btnStaff = document.getElementById('admin-sub-staff');
+      const btnKpis = document.getElementById('admin-sub-kpis');
+      const panelStaff = document.getElementById('admin-panel-staff');
+      const panelKpis = document.getElementById('admin-panel-kpis');
 
-    function renderAll() {
-      populateOwnerFilter();
-      const ym = document.getElementById("monthSelect").value;
-      const daysCount = getDaysInMonth(ym);
-      const shiftFilter = document.getElementById("shiftFilter").value;
-      const filtered = getFilteredTasks();
-      const tbody = document.getElementById("tasksTableBody");
-      tbody.innerHTML = "";
-      let achList = [], metCount = 0;
-
-      filtered.forEach((task, idx) => {
-        const rec = getTaskRecord(ym, task.id);
-        const ach = computeTaskAchievement(task, rec, daysCount, shiftFilter);
-        let dayDone = 0, nightDone = 0;
-        Object.values(rec.days || {}).forEach(d => { if (d.day === "done") dayDone++; if (d.night === "done") nightDone++; });
-
-        let statusBadge = `<span class="badge badge-neutral">لم يُسجل</span>`;
-        if (ach !== null) {
-          achList.push(ach);
-          const pct = ach.toFixed(1);
-          if (ach >= task.targetNum) { metCount++; statusBadge = `<span class="badge badge-ok">${pct}% ✓</span>`; }
-          else if (ach >= task.targetNum * 0.85) statusBadge = `<span class="badge badge-warn">${pct}%</span>`;
-          else statusBadge = `<span class="badge badge-bad">${pct}%</span>`;
-        }
-
-        const ownersHtml = (task.owners && task.owners.length) ? task.owners.map(o => `<span class="badge badge-owner">${o}</span>`).join(" ") : `<span class="badge badge-neutral">عام</span>`;
-        tbody.innerHTML += `
-          <tr>
-            <td>${idx + 1}</td>
-            <td><strong>${task.name}</strong><div class="task-desc">${task.desc || ""}</div></td>
-            <td>${ownersHtml}</td>
-            <td><span class="badge badge-freq">${task.freq}</span></td>
-            <td><div><strong>${task.kpi}</strong></div><div style="font-size:11px; color:var(--muted);">${task.calc}</div></td>
-            <td><strong>${task.targetText}</strong></td>
-            <td style="white-space:nowrap; font-size:12px;">☀️ <strong>${dayDone}</strong> | 🌙 <strong>${nightDone}</strong></td>
-            <td style="white-space:nowrap;">
-              <input type="number" style="width:60px; padding:4px;" value="${rec.num ?? ""}" placeholder="بسط" onchange="quickQtyChange(${task.id}, 'num', this.value)" /> /
-              <input type="number" style="width:60px; padding:4px;" value="${rec.den ?? ""}" placeholder="مقام" onchange="quickQtyChange(${task.id}, 'den', this.value)" />
-            </td>
-            <td>${statusBadge}</td>
-            <td class="no-print"><button class="btn btn-primary btn-sm" onclick="openCalendarModal(${task.id})">📅 تقويم 30 يوم</button></td>
-          </tr>
-        `;
-      });
-
-      const avgAch = achList.length ? (achList.reduce((a, b) => a + b, 0) / achList.length).toFixed(1) : "0.0";
-      document.getElementById("summaryCards").innerHTML = `
-        <div class="stat-card"><div class="stat-title">إجمالي البنود المعروضة</div><div class="stat-value">${filtered.length}</div><div class="stat-sub">الشهر: ${ym}</div></div>
-        <div class="stat-card success"><div class="stat-title">متوسط نسبة الإنجاز</div><div class="stat-value">${avgAch}%</div><div class="stat-sub">للبنود المسجلة (${achList.length})</div></div>
-        <div class="stat-card accent"><div class="stat-title">البنود المحققة للهدف</div><div class="stat-value">${metCount} / ${achList.length || filtered.length}</div><div class="stat-sub">مطابقة لمستهدفات الجودة</div></div>
-      `;
-      if (!document.getElementById("employeesTab").classList.contains("hidden")) renderEmployees();
-    }
-
-    function renderEmployees() {
-      const ym = document.getElementById("monthSelect").value;
-      const daysCount = getDaysInMonth(ym);
-      const shiftFilter = document.getElementById("shiftFilter").value;
-      const grid = document.getElementById("employeesGrid");
-      grid.innerHTML = "";
-      state.members.forEach(mem => {
-        const assigned = state.tasks.filter(t => t.owners && t.owners.includes(mem.name));
-        const scores = [];
-        const rows = assigned.map(t => {
-          const ach = computeTaskAchievement(t, getTaskRecord(ym, t.id), daysCount, shiftFilter);
-          if (ach !== null) scores.push(ach);
-          return `<div style="display:flex; justify-content:space-between; font-size:12px; padding:3px 0; border-bottom:1px dashed #e2e8f0;"><span>${t.name}</span><strong>${ach !== null ? ach.toFixed(1) + "%" : "—"}</strong></div>`;
-        }).join("");
-        const avg = scores.length ? (scores.reduce((a, b) => a + b, 0) / scores.length) : 0;
-        const grade = !scores.length ? "بانتظار التسجيل" : (avg >= 95 ? "ممتاز ⭐" : (avg >= 85 ? "جيد جداً 👍" : (avg >= 75 ? "جيد" : "يحتاج متابعة ⚠️")));
-        grid.innerHTML += `
-          <div class="emp-card">
-            <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); padding-bottom:10px; margin-bottom:10px;">
-              <div><h3 style="margin:0; color:var(--primary-dark);">${mem.name}</h3><span style="font-size:12px; color:var(--muted);">البنود: ${assigned.length} | التقدير: <strong>${grade}</strong></span></div>
-              <div style="font-size:22px; font-weight:800; color:var(--primary);">${scores.length ? avg.toFixed(1) + "%" : "—"}</div>
-            </div>
-            <div style="height:8px; background:#e2e8f0; border-radius:999px; overflow:hidden; margin-bottom:10px;"><div style="height:100%; width:${scores.length ? Math.min(100, avg) : 0}%; background:var(--primary);"></div></div>
-            ${rows}
-          </div>
-        `;
-      });
-    }
-
-    function renderSettings() {
-      const teamDiv = document.getElementById("teamListEditor");
-      teamDiv.innerHTML = `
-        <div style="margin-bottom:10px; padding:8px; background:#f8fafc; border-radius:8px; display:flex; gap:8px; align-items:center;">
-          <span style="font-size:12px; font-weight:700; min-width:105px;">👔 مدير الجودة:</span>
-          <input type="text" value="${state.manager.name}" onchange="state.manager.name=this.value.trim(); pushToCloud(); populateLoginSelect();" style="flex:1;" />
-          <input type="text" value="${state.manager.pin}" onchange="state.manager.pin=this.value.trim(); pushToCloud();" style="width:80px;" />
-        </div>
-      `;
-      state.members.forEach((m, idx) => {
-        teamDiv.innerHTML += `
-          <div style="margin-bottom:8px; display:flex; gap:8px; align-items:center;">
-            <input type="text" value="${m.name}" onchange="renameMember(${idx}, this.value)" style="flex:1;" />
-            <input type="text" value="${m.pin}" onchange="state.members[${idx}].pin=this.value.trim(); pushToCloud();" style="width:80px;" />
-            <button class="btn btn-danger btn-sm" onclick="removeMember(${idx})">✕</button>
-          </div>
-        `;
-      });
-      document.getElementById("targetsEditor").innerHTML = state.tasks.map((t, idx) => `
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:5px 0; border-bottom:1px solid #f1f5f9; font-size:12px;">
-          <span style="flex:1;">${t.name}</span>
-          <input type="number" step="0.5" style="width:72px; padding:4px;" value="${t.targetNum}" onchange="state.tasks[${idx}].targetNum=parseFloat(this.value)||95; state.tasks[${idx}].targetText='≥'+state.tasks[${idx}].targetNum+'%'; pushToCloud(); renderAll();" />
-          <span>%</span>
-        </div>
-      `).join("");
-      const savedCfg = localStorage.getItem(FB_CONFIG_KEY);
-      if (savedCfg) {
-        try { document.getElementById("firebaseConfigInput").value = JSON.stringify(JSON.parse(savedCfg), null, 2); } catch (e) {}
+      if (sub === 'staff') {
+        btnStaff.className = 'px-4 py-2 rounded-xl text-xs font-bold bg-slate-800 text-white';
+        btnKpis.className = 'px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200';
+        panelStaff.classList.remove('hidden');
+        panelKpis.classList.add('hidden');
+      } else {
+        btnKpis.className = 'px-4 py-2 rounded-xl text-xs font-bold bg-slate-800 text-white';
+        btnStaff.className = 'px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200';
+        panelKpis.classList.remove('hidden');
+        panelStaff.classList.add('hidden');
       }
+    };
+
+    function renderAdminStaffTable() {
+      const tbody = document.getElementById('admin-staff-tbody');
+      tbody.innerHTML = appState.staff.map((s, idx) => `
+        <tr class="hover:bg-slate-50">
+          <td class="p-2.5">
+            <input type="text" value="${s.name}" onchange="updateStaffField(${idx}, 'name', this.value)" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 font-bold text-slate-800" />
+          </td>
+          <td class="p-2.5">
+            <input type="text" value="${s.title}" onchange="updateStaffField(${idx}, 'title', this.value)" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-slate-700" />
+          </td>
+          <td class="p-2.5">
+            <span class="px-2 py-1 rounded-lg font-bold ${s.role === 'manager' ? 'bg-purple-100 text-purple-800' : 'bg-emerald-100 text-emerald-800'}">
+              ${s.role === 'manager' ? 'مدير جودة' : 'مراقب جودة'}
+            </span>
+          </td>
+          <td class="p-2.5">
+            <input type="text" value="${s.pin}" onchange="updateStaffField(${idx}, 'pin', this.value)" class="w-24 rounded-lg border border-slate-300 px-2.5 py-1.5 font-mono font-bold text-center" />
+          </td>
+          <td class="p-2.5 text-center">
+            ${s.role !== 'manager' ? `
+              <button onclick="deleteStaffMember(${idx})" class="text-red-600 hover:bg-red-50 p-1.5 rounded-lg font-bold" title="حذف الموظف">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            ` : '<span class="text-slate-400 text-[11px]">أساسي</span>'}
+          </td>
+        </tr>
+      `).join('');
     }
 
-    function renameMember(idx, newName) {
-      const oldName = state.members[idx].name;
-      newName = newName.trim();
-      if (!newName || oldName === newName) return;
-      state.members[idx].name = newName;
-      state.tasks.forEach(t => { if (Array.isArray(t.owners)) t.owners = t.owners.map(o => o === oldName ? newName : o); });
-      pushToCloud();
-      populateLoginSelect();
-      renderAll();
+    window.updateStaffField = function(idx, field, val) {
+      if (!val.trim()) return;
+      appState.staff[idx][field] = val.trim();
+      saveState();
+      showToast('تم تحديث بيانات الموظف', 'success');
+    };
+
+    window.addNewStaff = function() {
+      const name = document.getElementById('new-staff-name').value.trim();
+      const title = document.getElementById('new-staff-title').value.trim() || 'مراقب جودة';
+      const pin = document.getElementById('new-staff-pin').value.trim() || '1234';
+
+      if (!name) {
+        showToast('يرجى إدخال اسم الموظف الجديد', 'error');
+        return;
+      }
+
+      const newId = 'staff_' + Date.now();
+      appState.staff.push({ id: newId, name, title, role: 'inspector', pin });
+      document.getElementById('new-staff-name').value = '';
+      document.getElementById('new-staff-title').value = '';
+      document.getElementById('new-staff-pin').value = '';
+
+      saveState();
+      renderAdminStaffTable();
+      renderAdminKpisList();
+      lucide.createIcons();
+      showToast(`تمت إضافة ${name} إلى فريق الجودة بنجاح`, 'success');
+    };
+
+    window.deleteStaffMember = function(idx) {
+      const member = appState.staff[idx];
+      if (!member || member.role === 'manager') return;
+      appState.staff.splice(idx, 1);
+      appState.kpis.forEach(k => {
+        k.assignees = k.assignees.filter(id => id !== member.id);
+      });
+      saveState();
+      renderAdminStaffTable();
+      renderAdminKpisList();
+      lucide.createIcons();
+      showToast(`تم حذف ${member.name}`, 'info');
+    };
+
+    function renderAdminKpisList() {
+      const container = document.getElementById('admin-kpis-list');
+      container.innerHTML = appState.kpis.map((kpi, idx) => `
+        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 space-y-2.5">
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+            <div class="sm:col-span-5">
+              <label class="text-[10px] font-bold text-slate-400 block">اسم البند #${kpi.id}</label>
+              <input type="text" value="${kpi.name}" onchange="updateKpiField(${idx}, 'name', this.value)" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold" />
+            </div>
+            <div class="sm:col-span-3">
+              <label class="text-[10px] font-bold text-slate-400 block">الدورية</label>
+              <select onchange="updateKpiField(${idx}, 'freq', this.value)" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold">
+                <option value="Daily" ${kpi.freq === 'Daily' ? 'selected' : ''}>يومي (Daily)</option>
+                <option value="Weekly" ${kpi.freq === 'Weekly' ? 'selected' : ''}>أسبوعي (Weekly)</option>
+                <option value="MONTHLY" ${kpi.freq === 'MONTHLY' ? 'selected' : ''}>شهري (MONTHLY)</option>
+                <option value="If Any" ${kpi.freq === 'If Any' ? 'selected' : ''}>عند الاستلام (If Any)</option>
+                <option value="Quaterly" ${kpi.freq === 'Quaterly' ? 'selected' : ''}>ربع سنوي (Quaterly)</option>
+                <option value="Yearly" ${kpi.freq === 'Yearly' ? 'selected' : ''}>سنوي (Yearly)</option>
+              </select>
+            </div>
+            <div class="sm:col-span-2">
+              <label class="text-[10px] font-bold text-slate-400 block">الهدف المستهدف %</label>
+              <input type="number" min="1" max="100" value="${kpi.target}" onchange="updateKpiField(${idx}, 'target', Number(this.value))" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-center" />
+            </div>
+            <div class="sm:col-span-2 text-left pt-3">
+              <button onclick="deleteKpiItem(${idx})" class="text-xs font-bold text-red-600 hover:bg-red-50 px-2.5 py-1.5 rounded-lg">حذف البند</button>
+            </div>
+          </div>
+
+          <!-- تحديد المسؤولين عن البند -->
+          <div class="flex flex-wrap items-center gap-2 pt-1 border-t border-slate-200">
+            <span class="text-[11px] font-bold text-slate-500">المسؤولون عن التنفيذ:</span>
+            ${appState.staff.map(s => {
+              const checked = kpi.assignees.includes(s.id);
+              return `
+                <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-bold cursor-pointer ${checked ? 'bg-emerald-50 border-emerald-300 text-emerald-800' : 'bg-white border-slate-200 text-slate-600'}">
+                  <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleKpiAssignee(${idx}, '${s.id}')" class="rounded text-emerald-600" />
+                  <span>${s.name}</span>
+                </label>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `).join('');
     }
 
-    function addTeamMember() {
-      const name = document.getElementById("newMemberName").value.trim();
-      const pin = document.getElementById("newMemberPin").value.trim() || "1234";
-      if (!name) return alert("أدخل اسم الموظف أولاً.");
-      state.members.push({ name, pin });
-      document.getElementById("newMemberName").value = "";
-      pushToCloud();
-      populateLoginSelect();
-      renderSettings();
-      showToast(`تمت إضافة ${name}`);
-    }
+    window.updateKpiField = function(idx, field, val) {
+      appState.kpis[idx][field] = val;
+      if (field === 'target') {
+        appState.kpis[idx].targetText = `≥ ${val}%`;
+      }
+      if (field === 'freq') {
+        const map = { Daily: 'يومي', Weekly: 'أسبوعي', MONTHLY: 'شهري', 'If Any': 'عند الاستلام', Quaterly: 'ربع سنوي', Yearly: 'سنوي' };
+        appState.kpis[idx].freqLabel = map[val] || val;
+      }
+      saveState();
+      showToast('تم تحديث إعدادات البند', 'success');
+    };
 
-    function removeMember(idx) {
-      if (!confirm("هل تريد حذف هذا الفرد؟")) return;
-      state.members.splice(idx, 1);
-      pushToCloud();
-      populateLoginSelect();
-      renderSettings();
-    }
+    window.toggleKpiAssignee = function(kpiIdx, staffId) {
+      const list = appState.kpis[kpiIdx].assignees;
+      const pos = list.indexOf(staffId);
+      if (pos >= 0) list.splice(pos, 1);
+      else list.push(staffId);
+      saveState();
+      renderAdminKpisList();
+    };
 
-    function exportBackupJSON() {
-      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `FamilyTrade_KPI_Backup_${new Date().toISOString().slice(0, 10)}.json`;
+    window.addNewKpiItem = function() {
+      const name = document.getElementById('new-kpi-name').value.trim();
+      const freq = document.getElementById('new-kpi-freq').value;
+      const target = Number(document.getElementById('new-kpi-target').value) || 95;
+
+      if (!name) {
+        showToast('يرجى إدخال اسم البند الجديد', 'error');
+        return;
+      }
+
+      const map = { Daily: 'يومي', Weekly: 'أسبوعي', MONTHLY: 'شهري', 'If Any': 'عند الاستلام', Quaterly: 'ربع سنوي', Yearly: 'سنوي' };
+      const nextId = appState.kpis.reduce((m, k) => Math.max(m, k.id), 0) + 1;
+
+      appState.kpis.push({
+        id: nextId,
+        name,
+        summary: 'بند جودة مضاف من قبل مدير الجودة لمتابعة الأداء الدوري.',
+        assignees: ['eslam', 'mohamed'],
+        freq,
+        freqLabel: map[freq] || freq,
+        kpiName: `نسبة الالتزام ببند ${name}`,
+        formula: '(المنفذ ÷ المخطط) × 100',
+        effKpi: 'تحسن مستوى الالتزام وانخفاض الملاحظات',
+        target,
+        targetType: 'min',
+        targetText: `≥ ${target}%`,
+        supportsShifts: true
+      });
+
+      document.getElementById('new-kpi-name').value = '';
+      saveState();
+      renderAdminKpisList();
+      showToast(`تمت إضافة البند "${name}" بنجاح`, 'success');
+    };
+
+    window.deleteKpiItem = function(idx) {
+      const item = appState.kpis[idx];
+      appState.kpis.splice(idx, 1);
+      saveState();
+      renderAdminKpisList();
+      showToast(`تم حذف البند "${item.name}"`, 'info');
+    };
+
+    window.resetFactoryDefaults = function() {
+      appState.staff = JSON.parse(JSON.stringify(DEFAULT_STAFF));
+      appState.kpis = JSON.parse(JSON.stringify(DEFAULT_KPIS));
+      saveState();
+      renderAdminStaffTable();
+      renderAdminKpisList();
+      lucide.createIcons();
+      showToast('تمت استعادة الإعدادات الافتراضية للشيت', 'success');
+    };
+
+    // ==================== 11. التبويبات، النسخ الاحتياطي، والطباعة ====================
+    window.switchTab = function(tabName) {
+      ['activities', 'staff', 'analytics'].forEach(t => {
+        const sec = document.getElementById(`tab-${t}`);
+        const btn = document.getElementById(`tab-btn-${t}`);
+        if (t === tabName) {
+          sec.classList.remove('hidden');
+          btn.className = 'tab-btn px-4 py-2.5 rounded-xl text-sm font-bold flex items-center gap-2 transition bg-emerald-600 text-white shadow-sm';
+        } else {
+          sec.classList.add('hidden');
+          btn.className = 'tab-btn px-4 py-2.5 rounded-xl text-sm font-bold flex items-center gap-2 transition text-slate-600 hover:bg-slate-100';
+        }
+      });
+      if (tabName === 'analytics') {
+        renderCharts(getPeriodKey());
+      }
+    };
+
+    window.openBackupModal = function() {
+      document.getElementById('backup-modal').classList.remove('hidden');
+      lucide.createIcons();
+    };
+    window.closeBackupModal = function() {
+      document.getElementById('backup-modal').classList.add('hidden');
+    };
+
+    window.exportBackupJSON = function() {
+      const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(appState, null, 2));
+      const a = document.createElement('a');
+      a.setAttribute('href', dataStr);
+      a.setAttribute('download', `FamilyTrade_Quality_KPIs_${getPeriodKey()}.json`);
+      document.body.appendChild(a);
       a.click();
-      URL.revokeObjectURL(url);
-    }
+      a.remove();
+      showToast('تم تحميل ملف النسخة الاحتياطية بنجاح', 'success');
+    };
 
-    function importBackupJSON(event) {
+    window.importBackupJSON = function(event) {
       const file = event.target.files[0];
       if (!file) return;
       const reader = new FileReader();
-      reader.onload = (e) => {
+      reader.onload = function(e) {
         try {
-          state = { ...state, ...JSON.parse(e.target.result) };
-          pushToCloud();
-          populateLoginSelect();
+          const imported = JSON.parse(e.target.result);
+          if (imported.records) {
+            // دمج السجلات الذكي حتى لا تضيع بيانات المراقبين الآخرين
+            Object.keys(imported.records).forEach(period => {
+              if (!appState.records[period]) appState.records[period] = {};
+              Object.keys(imported.records[period]).forEach(kpiId => {
+                if (!appState.records[period][kpiId]) appState.records[period][kpiId] = {};
+                Object.assign(appState.records[period][kpiId], imported.records[period][kpiId]);
+              });
+            });
+          }
+          if (imported.staff && currentUser?.role === 'manager') appState.staff = imported.staff;
+          if (imported.kpis && currentUser?.role === 'manager') appState.kpis = imported.kpis;
+
+          saveState();
           renderAll();
-          showToast("تم استيراد النسخة الاحتياطية!");
-        } catch (err) { alert("ملف JSON غير صالح."); }
+          closeBackupModal();
+          showToast('تم استيراد ودمج البيانات بنجاح ✓', 'success');
+        } catch (err) {
+          showToast('ملف النسخة الاحتياطية غير صالح', 'error');
+        }
       };
       reader.readAsText(file);
+    };
+
+    window.openCloudConfigModal = function() {
+      document.getElementById('firebase-config-input').value = localStorage.getItem(CLOUD_CONFIG_KEY) || '';
+      document.getElementById('cloud-modal').classList.remove('hidden');
+    };
+    window.closeCloudConfigModal = function() {
+      document.getElementById('cloud-modal').classList.add('hidden');
+    };
+    window.saveFirebaseConfig = function() {
+      const val = document.getElementById('firebase-config-input').value.trim();
+      try {
+        JSON.parse(val);
+        localStorage.setItem(CLOUD_CONFIG_KEY, val);
+        closeCloudConfigModal();
+        showToast('تم حفظ إعدادات السحابة، جاري الاتصال...', 'success');
+        initCloudSync();
+      } catch (e) {
+        showToast('صيغة JSON غير صحيحة، تأكد من نسخ الكود كاملاً', 'error');
+      }
+    };
+    window.clearFirebaseConfig = function() {
+      localStorage.removeItem(CLOUD_CONFIG_KEY);
+      closeCloudConfigModal();
+      showToast('تم التحويل إلى وضع الحفظ المحلي', 'info');
+      updateSyncIndicator('محفوظ محلياً على المتصفح', 'local');
+    };
+
+    window.printReport = function() {
+      window.print();
+    };
+
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const colors = {
+        success: 'bg-emerald-800 text-white border-emerald-600',
+        error: 'bg-red-800 text-white border-red-600',
+        info: 'bg-slate-800 text-white border-slate-600'
+      };
+      toast.className = `${colors[type] || colors.info} border px-4 py-3 rounded-2xl shadow-xl text-xs font-bold transition-all duration-300`;
+      toast.textContent = msg;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
     }
 
-    loadLocal();
-    populateLoginSelect();
-    initFirebaseSync();
+    // ==================== بدء تشغيل التطبيق ====================
+    window.addEventListener('DOMContentLoaded', () => {
+      // ضبط الشهر والسنة الحالية تلقائياً
+      const now = new Date();
+      document.getElementById('filter-month').value = String(now.getMonth());
+      const yrSelect = document.getElementById('filter-year');
+      if ([...yrSelect.options].some(o => o.value === String(now.getFullYear()))) {
+        yrSelect.value = String(now.getFullYear());
+      }
+
+      loadLocalState();
+      populateLoginUsers();
+      initCloudSync();
+      lucide.createIcons();
+
+      // استرجاع الجلسة النشطة إن وجدت
+      const savedUserId = sessionStorage.getItem('ft_logged_user_id');
+      if (savedUserId) {
+        const found = appState.staff.find(s => s.id === savedUserId);
+        if (found) {
+          currentUser = found;
+          enterApp();
+        }
+      }
+    });
   </script>
 </body>
 </html>
